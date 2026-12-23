@@ -21,7 +21,7 @@ class Work:
         self.leaving = {p: f["month"] for _, f in ev.facts if f["kind"] == "leaving" for p in co.person_of[f["person"]]}
         seen = defaultdict(list); by_src = {r["src"]: r for r in co.checks}
         for s in ev.steps.values(): self.describe(s, by_src)
-        for s in sorted(ev.steps.values(), key=lambda s: (s.pid, s.order)):
+        for s in sorted(ev.steps.values(), key=lambda s: s.order):
             s.repeat = s.family == "verification" and bool(seen[(s.pid, s.obj)])
             if s.family == "verification": seen[(s.pid, s.obj)].append(s)
             for x in s.src: self.step_of[x] = s

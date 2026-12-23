@@ -13,7 +13,7 @@ def inputs(w, staffing):
         if p["kind"] != "live": continue
         S = [s for s in ev.steps.values() if s.pid == pid and w.j3[s.key]["keep"]]; vol = lambda s: s.level or 300
         P[pid] = {"value": sum(vol(s) * s.mins / 60 * GAIN[w.j3[s.key]["mode"]] for s in S), "effort": max(1, math.ceil(len(S) / 4)), "deps": [], "regulated": sum(s.reserved for s in S) >= .2 * max(1, len(S)),
-                  "earliest": 1 + min(2, math.ceil(late[p["dept"]] / 2)), "volume": sum(map(vol, S))}
+                  "name": p["name"], "earliest": 1 + min(2, math.ceil(late[p["dept"]] / 2)), "volume": sum(map(vol, S))}
     for _, f in ev.facts:
         if f["kind"] == "depends" and f["a"] in P and f["b"] in P:
             a, b = (f["a"], f["b"]) if f["first"] == "p1" else (f["b"], f["a"]); P[b]["deps"].append(a)
@@ -41,7 +41,7 @@ def plan(P, cap, most, rounds=1500, seed=7):
     """Highest value per effort first, counting what a process unlocks; then improve by moving one process at a time."""
     after = {p: [q for q in P if p in P[q]["deps"]] for p in P}
     def worth(p, seen=()): return P[p]["value"] + sum(.8 * worth(q, seen + (p,)) for q in after[p] if q not in seen)
-    order = sorted(P, key=lambda p: (-worth(p) / P[p]["effort"], p)); rng = random.Random(seed)
+    order = sorted(P, key=lambda p: (-worth(p) / P[p]["effort"], P[p]["name"])); rng = random.Random(seed)
     if not order: return {}, {}, {}
     def mark(o):
         g, waves, done = schedule(P, o, cap, most); first = waves.get(min(waves), []) if waves else []; return g + 1e7 * any(can_pilot(P, p) for p in first), waves, done

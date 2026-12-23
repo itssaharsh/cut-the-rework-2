@@ -15,7 +15,7 @@ class Evidence:
         for x in co.logs: x["step"] = lex.step(x["label"]); logs[(x["entity"], x["pid"], x["step"])].append(x)
         self.rows, self.steps = {}, {}; prev = {}
         lines = Counter((r["entity"], r["pid"], lex.step(r["name"])) for r in co.checks)
-        for r in sorted(co.checks, key=lambda r: (r["pid"], r["entity"], r["order"])):
+        for r in sorted(co.checks, key=lambda r: (r["entity"], r["order"])):
             c = lex.step(r["name"]); L = logs.get((r["entity"], r["pid"], c), [])
             if not sum(x["runs"] for x in L) : continue
             if lines[(r["entity"], r["pid"], c)] > 1 and self.kind(r["instruction"]) == "routine": continue  # the same step listed twice in one entity: the routine line is a dead copy
@@ -51,7 +51,7 @@ class Evidence:
             if r["source"] == "regulation":
                 f = rd.facts(r); s = at.get((f["pid"], f["step"]))
                 if s: T["rule"].append((rd.mask(r["text"]), "reserved" if j3[s]["mode"] == "humanize" else "control"))
-        for k, v in T.items(): rd.ask.also(k, v)
+        for k, v in T.items(): rd.ask.learn(k, v)
 
     def kind(self, instruction):
         if not hasattr(self, "_k"): self._k = {}

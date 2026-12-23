@@ -1,12 +1,11 @@
 """Label the training sentences from the approved answers, never by hand, and fit the reader's four open choices."""
 from collections import defaultdict
 from .company import Company, rd
-from .reader import Lexicon, Reader, Texts
-
+from .reader import Reader
 
 
 def rows_for(path, vocab):
-    co = Company(path); rd_ = Reader(co, {"vocab": vocab, "texts": defaultdict(lambda: {"n": {"x": 1}, "c": {}})}); T = f"{path}/truth"
+    co = Company(path); rd_ = Reader(co, {"vocab": vocab, "heads": None}); rd_.ask = lambda task, text: None; T = f"{path}/truth"
     mp = rd(f"{T}/map.json"); j3 = rd(f"{T}/job3.json")["rows"]; j4 = rd(f"{T}/job4.json"); graph = rd(f"{T}/job7.json")["P"]; out = defaultdict(list); cid = {}
     for r in co.checks:
         if mp["src"].get(r["src"]): cid[(r["pid"], rd_.lex.step(r["name"]))] = mp["src"][r["src"]]

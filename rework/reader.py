@@ -1,6 +1,7 @@
 """Turn text into typed facts. Structure first (what kinds of thing a sentence names), the trained reader only where structure leaves a choice."""
 import json, math, re
 from collections import Counter, defaultdict
+from .encoder import Choices, ENCODER
 from .link import Groups, align
 
 PUNCT = re.compile(r"\s*[:;,/|<>()\[\]=–—]+\s*|\s+-+\s+"); DET = {"the", "each", "every", "a", "an", "any", "this", "that", "all"}
@@ -105,8 +106,12 @@ class Lexicon:
         return (self.act.get(s[0]), self.obj.get(s[1])) if s else (None, None)
 
     def find(self, text):
-        """The action and object a sentence names: the closest pair with the action first."""
-        if text in self.memo: return self.memo[text]
+        """The action and object a sentence names, as meanings."""
+        if text not in self.memo: a, o = self.pair(text); self.memo[text] = (self.act.get(a), self.obj.get(o))
+        return self.memo[text]
+
+    def pair(self, text):
+        """The action and object phrases a sentence names: the closest pair with the action first."""
         t = text.lower(); os_ = [(m.start(), m[1]) for m in self.orx.finditer(t)]; as_ = [(m.start(), m.end(), m[1]) for m in self.arx.finditer(t)]; best = None
         for i, o in os_:
             for s, e, a in as_:
@@ -114,36 +119,7 @@ class Lexicon:
                 else: continue
                 k = (d, 0 if a.partition(" ")[0].endswith("ing") else 1)
                 if best is None or k < best[0]: best = (k, a, o)
-        r = (self.act.get(best[1]), self.obj.get(best[2])) if best and best[0][0] <= 12 else (None, self.obj.get(os_[-1][1]) if os_ else None)
-        self.memo[text] = r; return r
-
-
-class Texts:
-    """The choice structure cannot make. Bag-of-words classifier over masked sentences, fitted on the training companies."""
-    def __init__(self, params): self.p = params
-    @staticmethod
-    def words(t):
-        w = tok(t); return set(w) | {f"{a} {b}" for a, b in zip(w, w[1:])}
-    @classmethod
-    def fit(cls, rows):
-        n, c = Counter(y for _, y in rows), defaultdict(Counter)
-        for t, y in rows:
-            for w in cls.words(t): c[w][y] += 1
-        return {"n": n, "c": c}
-    def also(self, task, rows, weight=3):
-        """Add this company's own approved sentences to what training taught."""
-        p = self.p.get(task); new = self.fit([r for r in rows for _ in range(weight)])
-        if not rows: return
-        n, c = Counter(p["n"]) if p else Counter(), {w: Counter(x) for w, x in p["c"].items()} if p else {}
-        for w, x in new["c"].items(): c.setdefault(w, Counter()).update(x)
-        n.update(new["n"]); self.p = {**self.p, task: {"n": n, "c": c}}
-    def __call__(self, task, text):
-        p = self.p[task]; ys = sorted(p["n"]); N = sum(p["n"].values()); s = {}
-        for y in ys:
-            s[y] = math.log(p["n"][y] / N)
-            for w in self.words(text):
-                if w in p["c"]: s[y] += math.log((p["c"][w].get(y, 0) + .5) / (p["n"][y] + 1))
-        return max(ys, key=lambda y: s[y])
+        return best[1:] if best and best[0][0] <= 12 else (None, os_[-1][1] if os_ else None)
 
 
 NUM = re.compile(r"\d+(?:\.\d+)?")
@@ -152,7 +128,7 @@ CITE = re.compile(r"\b(?:[A-Z][A-Za-z]+ )+\d+\.\d+")
 
 class Reader:
     def __init__(self, co, model):
-        self.co, self.lex, self.ask = co, Lexicon(co, model["vocab"]), Texts(model["texts"])
+        self.co, self.lex, self.ask = co, Lexicon(co, model["vocab"]), Choices(model["heads"])
         self.fam = {w: f for f, w in model["vocab"]["fam_word"].items()}; self.famrx = re.compile("|".join(sorted(self.fam, key=len, reverse=True)))
         self.dn = {d["name"]: d["id"] for d in co.c["depts"]}; seen = defaultdict(set)
         for n in co.notes:  # a sentence that names nothing and turns up in several kinds of note is small talk
@@ -193,11 +169,11 @@ class Reader:
         if Q: return {**f, "kind": "surge", "rid": Q[0], "nums": num}
         if k == "memo" and len(set(P)) == 2: return {**f, "kind": "depends", "a": P[0], "b": next(p for p in P if p != P[0]), "first": self.ask("depends", self.order(t))}
         if k == "memo" and E and P: return {**f, "kind": "exception" if re.search(r"\d+\.\d+", t) else "habit", "entity": E[0]}
-        if k == "memo" and len(set(R)) == 2: return {**f, "kind": "fold", "old": R[0], "new": next(r for r in R if r != R[0])}
+        if k == "memo" and len(set(R)) == 2: old, new = sorted(set(R), key=lambda r: c.roles[r]["grade"]); return {**f, "kind": "fold", "old": old, "new": new}  # a role folds into the one above it
         if k == "memo" and re.search(r"\bS\d+\b", t) and c.rx["sys"].search(t): return {**f, "kind": "system", "old": next(s["id"] for s in c.c["systems"] if s["name"] == c.rx["sys"].search(t)[0]), "new": re.search(r"\bS\d+\b", t)[0]}
         if k == "memo" and E: return {**f, "kind": "merger", "entity": E[0]}
-        if k == "memo" and D: return {**f, "kind": "approver", "dept": D[0], "style": self.ask("approver", self.mask(t)) if "approver" in self.ask.p else None}
-        if n.get("author") and len(num) >= 2: return {**f, "kind": "capacity", "person": n["author"], "hours": num[1]}
+        if k == "memo" and D: return {**f, "kind": "approver", "dept": D[0], "style": self.ask("approver", self.mask(t))}
+        if n.get("author") and len(num) >= 2: return {**f, "kind": "capacity", "person": n["author"], "hours": next((x for x in reversed(num) if x != c.people[n["author"]]["free_hours"]), num[-1])}
         if n.get("author") and F: return {**f, "kind": "refusal", "person": n["author"], "family": F[0]}
         if P and R and k == "checkin": return {**f, "kind": "unwritten"}
         if P and k == "complaint": return {**f, "kind": "complaint"}
