@@ -7,6 +7,7 @@ import time
 
 from rework import change, judge, plan
 from rework.company import Company, wr
+from rework.encoder import ENCODER
 from rework.evidence import Evidence
 from rework.staff import People
 from rework.work import Work
@@ -87,8 +88,11 @@ if __name__ == "__main__":
     ap.add_argument("--curve", type=int)
     ap.add_argument("--model", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "model.json"))
     a = ap.parse_args()
-    m = json.load(open(a.model))
-    t = time.time()
+    with open(a.model) as f:
+        m = json.load(f)
+    begun = time.time()
     for c in sorted(x for x in os.listdir(a.data) if os.path.isdir(f"{a.data}/{x}")):
+        start, tokens = time.time(), ENCODER.tokens
         solve(f"{a.data}/{c}", f"{a.out}/{c}", m, a.arm, a.curve)
-    print(f"{time.time() - t:.1f} s")
+        print(f"{c}: {time.time() - start:.1f} s, {ENCODER.tokens - tokens} tokens read")
+    print(f"{time.time() - begun:.1f} s in all, of it {ENCODER.seconds:.1f} s in the model")
