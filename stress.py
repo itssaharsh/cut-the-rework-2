@@ -49,7 +49,7 @@ def text_of(company):
 
 
 def one(job):
-    kit, new, sentences, tag, src, name = job
+    kit, new, sentences, plain, tag, src, name = job
     sys.path.insert(0, kit)
     from ctr2 import score
 
@@ -62,7 +62,12 @@ def one(job):
         data = f"{out}/data"
         full = {**model, "vocab": json.load(open(f"{kit}/baselines/train_vocab.json"))}
         rename(f"{kit}/data/{name}", data, full, tag, sentences=getattr(phrases, sentences) if sentences else None)
-    run.solve(data, out, model)
+    if plain:
+        from baselines import plain_code
+
+        plain_code.run(data, out)
+    else:
+        run.solve(data, out, model)
     result = score.score_company(data, out)
     return tag, result["scores"], result["detail"]
 
@@ -88,7 +93,7 @@ def plan(a, kit, tmp):
         print(tag, "words known:", len(vocab["act"]) + len(vocab["obj"]), "of", len(full["act"]) + len(full["obj"]))
         with open(f"{tmp}/{tag}.json", "w") as f:
             json.dump(train.fit(kit, [f"{kit}/data/{n}" for n in known], vocab), f)
-        jobs += [(kit, a.new, a.sentences, tag, f"{tmp}/{tag}.json", n) for n in test]
+        jobs += [(kit, a.new, a.sentences, a.plain, tag, f"{tmp}/{tag}.json", n) for n in test]
     return jobs
 
 
@@ -112,6 +117,7 @@ if __name__ == "__main__":
         "--sentences", choices=["WORK", "SEALED"], help="with --new: say every fact in new sentences from phrases.py"
     )
     ap.add_argument("--industries", action="store_true", help="keep one industry at a time out of training")
+    ap.add_argument("--plain", action="store_true", help="score the kit's plain code on the same companies instead")
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         jobs = plan(a, os.path.abspath(os.path.expanduser(a.kit)), tmp)
