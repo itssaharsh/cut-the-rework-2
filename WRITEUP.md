@@ -10,9 +10,9 @@ A small open model (71 million parameters, used exactly as published) reads the 
 | Our hard test, 11 companies | **85.6** | | | not run |
 | One industry kept out at a time, 18 companies | **85.7** | | | not run |
 
-In the hard test every step name, name layout and log field is replaced by a made-up one, and every fact is said in new sentences that were set aside and never used to tune anything. Three runs: 85.8, 85.2, 85.7. The industry row has the same rewriting; its lowest industry is insurance at 82.2. In the kit's own words it is 87.3.
+In the hard test every step name, name layout and log field is replaced by a made-up one, and every fact is said in new sentences that were set aside and never used to tune anything. Three runs: 85.8, 85.2, 85.7. The industry row has the same rewriting; its lowest industry is insurance at 82.2. In the kit's own words it is 87.3. One caution: we studied our mistakes on the training and practice companies while building, so in all these rows the words are new to us but the companies are not. Only your sealed companies are a blind test.
 
-**We train no weights, so `full` minus `untrained` is not an effect of training.** We did train a small layer on the model first. It added about a quarter of a point on the hard test and nothing on practice. Better wording of our questions gave the same, so we took the layer out. (Without any context folder it did help: 73.2 against 71.7.) The gain comes from two things: a model that can read a sentence it has never seen, and learning inside each company. Take the company's past away and we lose 15 points.
+**We train no weights, so `full` minus `untrained` is not an effect of training.** We did train a small layer on the model first. It added about a quarter of a point on the hard test and nothing on practice. Better wording of our questions gave the same, so we took the layer out. (Without any context folder it did help: 73.2 against 71.7.) The gain comes from two things: a model that can read a sentence it has never seen, and learning inside each company. Take the context folder away and we lose 15 points.
 
 ## How it works
 
