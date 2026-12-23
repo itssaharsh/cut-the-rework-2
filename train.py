@@ -7,10 +7,11 @@ from rework.reader import Texts
 from rework.work import FLAGS
 
 
-def fit(kit, paths):
-    vocab = rd(f"{kit}/baselines/train_vocab.json"); texts = {}
+def fit(kit, paths, vocab=None, keep=None):
+    """keep(pattern) decides, once per sentence pattern, whether training may see it (used by stress.py)."""
+    vocab = vocab or rd(f"{kit}/baselines/train_vocab.json"); texts = {}; seen = {}
     for p in paths:
-        for k, v in rows_for(p, vocab).items(): texts.setdefault(k, []).extend((t, y) for t, y in v if y)
+        for k, v in rows_for(p, vocab).items(): texts.setdefault(k, []).extend((t, y) for t, y in v if y and (keep is None or seen.setdefault(t, keep(t))))
     prefs = [rd(f"{p}/truth/prefs.json") for p in paths]; sponsor = {}
     for p, x in zip(paths, prefs):
         w = rd(f"{p}/truth/job2.json")["weights"]; sponsor.update({x["sponsor"][d]: w[d] for d in w})
