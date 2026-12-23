@@ -3,7 +3,6 @@ from collections import defaultdict
 from .company import Company, rd
 from .reader import Lexicon, Reader, Texts
 
-STYLE = {"pm": 0, "wfm": 1, "hr": 2, "tech": 3}
 
 
 def rows_for(path, vocab):
@@ -25,8 +24,9 @@ def rows_for(path, vocab):
             if f["kind"] == "depends":
                 ab, ba = f["a"] in graph.get(f["b"], {}).get("deps", []), f["b"] in graph.get(f["a"], {}).get("deps", [])
                 if ab != ba: out["depends"].append((rd_.order(rd_.strip(n["text"])), "p1" if ab else "p2"))
+    styles = {(m, x[1]): x[2] for m, xs in rd(f"{T}/job8.json")["events"].items() for x in xs if x[0] == "approver"}
     for m, ev in co.events.items():
         for e in ev:
-            if e["type"] == "hr": out["hr"].append((rd_.mask(e["text"]), None))
-            if e.get("kind") == "memo" and rd_.facts(e)["kind"] == "approver": out["approver"].append((rd_.mask(e["text"]), None))
+            f = rd_.facts(e) if e.get("kind") == "memo" else {}
+            if f.get("kind") == "approver" and (str(m), f["dept"]) in styles: out["approver"].append((rd_.mask(rd_.strip(e["text"])), styles[(str(m), f["dept"])]))
     return out

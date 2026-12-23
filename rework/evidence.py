@@ -14,10 +14,11 @@ class Evidence:
         logs = defaultdict(list)
         for x in co.logs: x["step"] = lex.step(x["label"]); logs[(x["entity"], x["pid"], x["step"])].append(x)
         self.rows, self.steps = {}, {}; prev = {}
-        unlisted = {(f["pid"], f["step"]) for _, f in self.facts if f["kind"] == "unwritten"}  # the logs of such a step belong to the note, so a checklist line with its name is a dead copy
+        lines = Counter((r["entity"], r["pid"], lex.step(r["name"])) for r in co.checks)
         for r in sorted(co.checks, key=lambda r: (r["pid"], r["entity"], r["order"])):
             c = lex.step(r["name"]); L = logs.get((r["entity"], r["pid"], c), [])
-            if not sum(x["runs"] for x in L) or (r["pid"], c) in unlisted: continue
+            if not sum(x["runs"] for x in L) : continue
+            if lines[(r["entity"], r["pid"], c)] > 1 and self.kind(r["instruction"]) == "routine": continue  # the same step listed twice in one entity: the routine line is a dead copy
             self.add(r["src"], r["pid"], r["entity"], c, L, r["stated_owner"], prev, self.kind(r["instruction"]))
         for n, f in self.facts:
             if f["kind"] == "unwritten" and None not in f["step"]:

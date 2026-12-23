@@ -170,7 +170,7 @@ class Reader:
         if src in ("regulation",): return {**f, "kind": self.ask("rule", self.mask(t))}
         if src == "hr" or k == "hr":
             m = [x for x in num if x <= 24]
-            return {**f, "kind": "leaving", "month": m[-1]} if N and m and src != "hr" else {**f, "kind": self.ask("hr", self.mask(t)), "month": m[-1] if m else None}
+            return {**f, "kind": "leaving", "month": m[-1]} if N and m else {**f, "kind": "clearance" if N else "nothing"}
         if Q and N: return {**f, "kind": "waiver", "rid": Q[0]}
         if Q: return {**f, "kind": "surge", "rid": Q[0], "nums": num}
         if k == "memo" and len(set(P)) == 2: return {**f, "kind": "depends", "a": P[0], "b": next(p for p in P if p != P[0]), "first": self.ask("depends", self.order(t))}
@@ -178,7 +178,7 @@ class Reader:
         if k == "memo" and len(set(R)) == 2: return {**f, "kind": "fold", "old": R[0], "new": next(r for r in R if r != R[0])}
         if k == "memo" and re.search(r"\bS\d+\b", t) and c.rx["sys"].search(t): return {**f, "kind": "system", "old": next(s["id"] for s in c.c["systems"] if s["name"] == c.rx["sys"].search(t)[0]), "new": re.search(r"\bS\d+\b", t)[0]}
         if k == "memo" and E: return {**f, "kind": "merger", "entity": E[0]}
-        if k == "memo" and D: return {**f, "kind": "approver", "dept": D[0], "style": self.ask("approver", self.mask(t))}
+        if k == "memo" and D: return {**f, "kind": "approver", "dept": D[0], "style": self.ask("approver", self.mask(t)) if "approver" in self.ask.p else None}
         if n.get("author") and len(num) >= 2: return {**f, "kind": "capacity", "person": n["author"], "hours": num[1]}
         if n.get("author") and F: return {**f, "kind": "refusal", "person": n["author"], "family": F[0]}
         if P and R and k == "checkin": return {**f, "kind": "unwritten"}

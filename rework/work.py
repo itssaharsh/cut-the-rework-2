@@ -27,7 +27,7 @@ class Work:
             for x in s.src: self.step_of[x] = s
         tot = defaultdict(lambda: [0, 0])
         for r in co.agent_logs: t = tot[(r["aid"], r["family"])]; t[0] += r["errors"]; t[1] += r["runs"]
-        self.trust = {k: e / max(1, n) <= .15 for k, (e, n) in tot.items()}; self.systems = {a: set(g["systems"]) for a, g in co.agents.items()}
+        self.tally = dict(tot); self.trust = {k: e / max(1, n) <= .15 for k, (e, n) in tot.items()}; self.systems = {a: set(g["systems"]) for a, g in co.agents.items()}
         self.howto, self.returns, self.shows, self.private = {}, defaultdict(list), defaultdict(list), set()
         doms = {d.replace("_", " "): d for d in co.c["data_domains"]}
         for i in co.items + co.present:
