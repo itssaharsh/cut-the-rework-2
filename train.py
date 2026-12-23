@@ -1,5 +1,6 @@
 """What the entry learns from the 14 training companies before it sees a new one: python train.py --kit <kit>/round-2
 Only counts and tables: the kit's word list, how common each unwritten preference is, and the four sponsor weight profiles. The sentence model is used as published."""
+
 import argparse
 import json
 import os

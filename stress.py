@@ -4,6 +4,7 @@ python stress.py --kit <kit>/round-2 [--words .67] [--new] [--sentences WORK|SEA
     Learns from companies T01 to T07, scores on T08 to T14 and the practice companies. Each seed hides a different share of the known words.
 python stress.py --kit <kit>/round-2 --industries [--words 0]
     Seven rounds. Each keeps one industry out of training, with every word only that industry uses, and scores on its companies."""
+
 import argparse
 import json
 import multiprocessing
@@ -51,7 +52,9 @@ def one(job):
     kit, new, sentences, tag, src, name = job
     sys.path.insert(0, kit)
     from ctr2 import score
+
     import run
+
     with open(src) as f:
         model = json.load(f)
     out, data = f"{os.path.dirname(src)}/{tag}/{name}", f"{kit}/data/{name}"
@@ -79,7 +82,9 @@ def plan(a, kit, tmp):
     for tag, known, test in folds:
         rng = random.Random(str(tag) if a.industries else tag)
         seen = "\n".join(text_of(f"{kit}/data/{n}") for n in known) if a.industries else None
-        vocab = hide(full, lambda words: (seen is not None and not any(w in seen for w in words)) or rng.random() < a.words)
+        vocab = hide(
+            full, lambda words: (seen is not None and not any(w in seen for w in words)) or rng.random() < a.words
+        )
         print(tag, "words known:", len(vocab["act"]) + len(vocab["obj"]), "of", len(full["act"]) + len(full["obj"]))
         with open(f"{tmp}/{tag}.json", "w") as f:
             json.dump(train.fit(kit, [f"{kit}/data/{n}" for n in known], vocab), f)
@@ -95,11 +100,17 @@ def total(rows):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--kit", required=True)
-    ap.add_argument("--words", type=float, default=.67, help="share of the known words to hide")
+    ap.add_argument("--words", type=float, default=0.67, help="share of the known words to hide")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--detail", default="", help="jobs to break down, such as 3,4")
-    ap.add_argument("--new", action="store_true", help="rewrite each test company in made-up words, new name layouts and opaque field names")
-    ap.add_argument("--sentences", choices=["WORK", "SEALED"], help="with --new: say every fact in new sentences from phrases.py")
+    ap.add_argument(
+        "--new",
+        action="store_true",
+        help="rewrite each test company in made-up words, new name layouts and opaque field names",
+    )
+    ap.add_argument(
+        "--sentences", choices=["WORK", "SEALED"], help="with --new: say every fact in new sentences from phrases.py"
+    )
     ap.add_argument("--industries", action="store_true", help="keep one industry at a time out of training")
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
@@ -112,7 +123,15 @@ if __name__ == "__main__":
     for tag, rows in groups.items():
         print(tag, len(rows), "companies", round(total(rows)[0], 2), total(rows)[1])
     mean = total(res)[0] if a.industries else statistics.mean(total(rows)[0] for rows in groups.values())
-    print(f"words hidden {a.words}, new words and layouts {a.new}, new sentences {a.sentences}, industries held out {a.industries}: mean {mean:.2f} of 90")
+    print(
+        f"words hidden {a.words}, new words and layouts {a.new}, new sentences {a.sentences}, industries held out {a.industries}: mean {mean:.2f} of 90"
+    )
     for j in filter(None, a.detail.split(",")):
         keys = sorted({k for r in res for k, v in r[2][j].items() if isinstance(v, (int, float))})
-        print(j, {k: round(statistics.mean(r[2][j][k] for r in res if isinstance(r[2][j].get(k), (int, float))), 3) for k in keys})
+        print(
+            j,
+            {
+                k: round(statistics.mean(r[2][j][k] for r in res if isinstance(r[2][j].get(k), (int, float))), 3)
+                for k in keys
+            },
+        )
