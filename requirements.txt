@@ -1,0 +1,4 @@
+torch>=2.4
+transformers==5.27.1
+sentencepiece==0.2.3
+protobuf

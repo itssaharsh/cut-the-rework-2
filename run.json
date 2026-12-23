@@ -1,0 +1,35 @@
+{
+  "name": "Saharsh",
+  "jobs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "base_model": "cross-encoder/nli-deberta-v3-xsmall (Apache-2.0, 71 million parameters), revision a150876415327c80daeff35ca6f68f5ed8cf5c24, used as published",
+  "method": "scaffolded",
+  "models": "one",
+  "what_the_model_decides": "Four readings, always in the full and off arms: whether a rule makes a step a control or reserves it to a person; whether an instruction is a fixed rule, a judgement or routine; what a new staffing approver cares about; which of two projects must come first. The rest is code.",
+  "learned_from_the_training_companies": "model.json: the kit's own word list, how often each unwritten preference occurs, and the four sponsor weight profiles. Counts only, no trained weights.",
+  "tools": [
+    "word linker: finds which names mean the same step by lining up checklists and logs of the same company (rework/link.py)",
+    "column finder: names the columns of a system log from their values (rework/company.py)",
+    "history counter: picks each unwritten preference that best reproduces the company's own approved work (rework/work.py, rework/staff.py)",
+    "scheduler: searches start orders for the plan with its own copy of the written limits (rework/plan.py)",
+    "change tracker: applies each month's records and sends only the rows whose answer moved (rework/change.py)"
+  ],
+  "tools_note": "All tools are generic: no company, department or person is named in them. They run in a fixed order. The model does not choose when they run.",
+  "process_numbers_used": false,
+  "how_to_run": [
+    "pip install -r requirements.txt",
+    "python train.py --kit <kit>/round-2",
+    "python run.py --data <kit>/round-2/data/open_round --out submission/full --arm full",
+    "python run.py --data <kit>/round-2/data/open_round --out submission/off --arm off",
+    "python bare.py --data <kit>/round-2/data/open_round --out submission/untrained"
+  ],
+  "code_written_by": "An AI coding agent wrote most of the code, directed by Saharsh."
+}

@@ -33,6 +33,11 @@ class Work:
         by_src = {r["src"]: r for r in co.checks}
         for s in ev.steps.values():
             self.describe(s, by_src)
+        known = [s for s in ev.steps.values() if s.level]
+        average = lambda values: sum(values) / max(1, len(known))
+        volume, minutes = average([s.level for s in known]), average([s.mins for s in known])
+        for s in ev.steps.values():  # a step without any log gets the company's average volume and time
+            s.volume, s.mins = s.level or volume, s.mins or minutes
         for s in sorted(ev.steps.values(), key=lambda s: s.order):
             s.repeat = s.family == "verification" and bool(seen[(s.pid, s.obj)])
             if s.family == "verification":
@@ -100,7 +105,7 @@ class Work:
         s.rekey = any("rekey" in r["tags"] for r in rows)
         s.manual = all(x["manual"] for x in s.logs) if s.logs else True
         s.wait = max([x["wait"] for x in s.logs] or [0])
-        s.mins = max([x["mins"] for x in s.logs] or [24])
+        s.mins = max([x["mins"] for x in s.logs] or [0])
         top = {}
         for x in s.logs:
             if x["entity"] not in top or x["runs"] > top[x["entity"]]["runs"]:
@@ -315,7 +320,7 @@ class Work:
         """The share of each process's time that software can do alone."""
         time, alone = defaultdict(float), defaultdict(float)
         for s in self.ev.steps.values():
-            minutes = (s.level or 300) * s.mins
+            minutes = (s.level or 300) * s.mins  # the middle volume: a rare very large one would distort a share
             time[s.pid] += minutes
             if self.j3[s.key]["keep"] and self.j3[s.key]["mode"] == "automate":
                 alone[s.pid] += minutes
