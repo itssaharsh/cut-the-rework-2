@@ -1,0 +1,4 @@
+{"rid": "RQ25", "performers": ["P0450", "PX036"], "reviewer": null, "escalate": true, "upskill": [{"person": "PX036", "skill": "data_entry", "weeks": 8}], "consult": false}
+{"rid": "RQ30", "performers": ["P0311", "P0680"], "reviewer": "P0252", "escalate": false, "upskill": [{"person": "P0311", "skill": "intake", "weeks": 8}], "consult": true}
+{"rid": "RQ38", "performers": ["P0514", "P0655", "PX023"], "reviewer": null, "escalate": true, "upskill": [{"person": "P0514", "skill": "reconciliation", "weeks": 8}, {"person": "PX023", "skill": "reconciliation", "weeks": 8}], "consult": false}
+{"rid": "RQ42", "performers": ["PX010"], "reviewer": null, "escalate": true, "upskill": [{"person": "PX010", "skill": "reconciliation", "weeks": 8}], "consult": false}
