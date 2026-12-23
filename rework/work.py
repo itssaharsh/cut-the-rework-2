@@ -9,10 +9,10 @@ INTERNAL = {"report", "handover"}
 
 
 def share(rows, k):
-    """The whole-percent rate that best explains every entity's rounded count."""
+    """The whole-percent rate that best explains every entity's count (logs round down); the middle one when several fit."""
     if not rows: return None
-    n, r = sum(x["runs"] for x in rows), sum(x[k] for x in rows)
-    return min(range(0, 61), key=lambda p: (round(sum(abs(x[k] - x["runs"] * p / 100) for x in rows), 3), abs(r / n - p / 100))) / 100
+    miss = [sum(abs(x[k] - x["runs"] * p // 100) for x in rows) for p in range(61)]; fits = [p for p, m in enumerate(miss) if m == min(miss)]
+    return fits[len(fits) // 2] / 100
 
 
 class Work:
@@ -44,8 +44,8 @@ class Work:
         return f"{dept}-R4" if heads and all(h in self.leaving for h in heads) else top
 
     def describe(self, s, by_src):
-        co, ev = self.co, self.ev; s.pid, (s.act, s.obj) = s.key[0], s.key[1]; s.family = self.v["family"].get(s.act, "intake"); s.domain = self.v["domain"].get(s.obj, "operational")
-        s.amount, s.sensitive = s.obj in self.v["amount"], s.obj in self.v["sensitive"]; rows = [ev.rows[x] for x in s.src]; own = Counter(r["owner"] for r in rows)
+        co, ev = self.co, self.ev; s.pid, (s.act, s.obj) = s.key[0], s.key[1]; lex = ev.rd.lex; s.family = lex.family.get(s.act, "intake"); s.domain = lex.domain.get(s.obj, "operational")
+        s.amount, s.sensitive = s.obj in lex.amount, s.obj in lex.sensitive; rows = [ev.rows[x] for x in s.src]; own = Counter(r["owner"] for r in rows)
         s.owner = min(own, key=lambda o: (-own[o], o)); s.dept = co.roles[s.owner]["dept"]; s.variants = len(own); s.sysid = Counter(r["system"] for r in rows).most_common(1)[0][0]
         appr = Counter(x["appr"] for x in s.logs if x["appr"]); s.approver = appr.most_common(1)[0][0] if appr else None; s.rekey = any("rekey" in r["tags"] for r in rows)
         s.manual = all(x["manual"] for x in s.logs) if s.logs else True; s.wait = max([x["wait"] for x in s.logs] or [0]); s.mins = max([x["mins"] for x in s.logs] or [24])
@@ -53,7 +53,7 @@ class Work:
         for x in s.logs:
             if x["entity"] not in top or x["runs"] > top[x["entity"]]["runs"]: top[x["entity"]] = x
         s.err, s.amend = share(list(top.values()), "back"), share(list(top.values()), "amend"); s.ents = {x["entity"] for x in s.logs}
-        v = sum(x["runs"] for x in s.logs) / len(s.ents) * self.E if s.ents else 0; s.level = min(LEVELS, key=lambda l: abs(math.log(max(v, 1) / l))) if v else None
+        v = sum(x["runs"] for x in s.logs if s.manual or not x["manual"]) / len(s.ents) * self.E if s.ents else 0; s.level = min(LEVELS, key=lambda l: abs(math.log(max(v, 1) / l))) if v else None
         s.reading = s.instr.most_common(1)[0][0] if s.instr else "note"; o = [by_src[x]["order"] for x in s.src if x in by_src]; s.order = sum(o) / len(o) if o else 999
         s.secure = co.depts[s.dept]["secure"]; s.miss = max(0, self.E - len({by_src[x]["entity"] for x in s.src if x in by_src})) if o else 0
 

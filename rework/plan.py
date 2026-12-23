@@ -55,6 +55,6 @@ def plan(P, cap, most, rounds=1500, seed=7):
 def job7(w, staffing, cap, most):
     co = w.co; P = inputs(w, staffing); _, waves, done = plan(P, cap, most)
     if not waves: return P, {"pilot": None, "waves": {}, "forecast": {"ratio": 0, "rework": 0, "adoption": 1}}
-    first = waves[min(waves)]; pilot = next((p for p in first if can_pilot(P, p)), first[0]); live = [p for p in done if done[p] < 12]; C = co.c; total = sum(x["volume"] for x in P.values())
+    first = waves[min(waves)]; pilot = next((p for p in first if can_pilot(P, p)), first[0]); live = [p for p in done if done[p] < 12]; C = co.c; total = sum(s.level or 300 for s in w.ev.steps.values())  # the rework rate covers every process, not only those in the plan
     fc = {"ratio": round((C["support_staff"] - sum(P[p]["value"] for p in live) / 140) / C["front_line"], 4), "rework": round(C["current_rework_rate"] * (1 - .6 * sum(P[p]["volume"] for p in live) / max(1, total)), 4), "adoption": 1.0}
     return P, {"pilot": pilot, "waves": {str(m): v for m, v in waves.items()}, "forecast": fc}

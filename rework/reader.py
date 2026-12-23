@@ -1,8 +1,9 @@
 """Turn text into typed facts. Structure first (what kinds of thing a sentence names), the trained reader only where structure leaves a choice."""
 import json, math, re
 from collections import Counter, defaultdict
+from .link import Groups, align
 
-SPLIT = re.compile(r"^(.*) (?:the|each) (.*?)$")
+PUNCT = re.compile(r"\s*[:;,/|<>()\[\]=–—]+\s*|\s+-+\s+"); DET = {"the", "each", "every", "a", "an", "any", "this", "that", "all"}
 tok = lambda t: re.findall(r"[a-z<>_]+", t.lower())
 
 
@@ -16,78 +17,88 @@ def gerunds(v):
     return {g + rest for g in out}
 
 
-class Groups:
-    """Union-find over phrases, weighted: weak links are dropped before joining."""
-    def __init__(self): self.w = Counter(); self.seen = Counter()
-    def add(self, a, b): self.seen[a] += 1; self.seen[b] += 1; self.w[tuple(sorted((a, b)))] += 1
-    def join(self, known, floor=2, share=.04):
-        up = {x: x for x in self.seen}
-        def find(x):
-            while up[x] != x: up[x] = up[up[x]]; x = up[x]
-            return x
-        cls = {x: known.get(x) for x in self.seen}
-        for (a, b), n in sorted(self.w.items(), key=lambda kv: (-kv[1], kv[0])):
-            if n < floor or n < share * min(self.seen[a], self.seen[b]): continue
-            ra, rb = find(a), find(b)
-            if ra == rb or (cls[ra] and cls[rb] and cls[ra] != cls[rb]): continue
-            up[rb] = ra; cls[ra] = cls[ra] or cls[rb]
-        return {x: cls[find(x)] or "new:" + find(x) for x in self.seen}
-
-
 class Lexicon:
-    """Every action and object phrase this company uses, each mapped to one meaning."""
+    """Every action and object phrase this company uses, each mapped to one meaning. Known words come from training; the rest is learned from the company itself."""
     def __init__(self, co, vocab):
-        self.vocab = vocab; acts, objs = Counter(), Counter(); self.names = {}
-        def split(name):
-            n = " ".join(name.lower().split())
-            if ": " in n: o, a = n.split(": ", 1); return a, o
-            m = SPLIT.match(n)
-            return (m[1], m[2]) if m else None
-        plain = []; sure = {split(r["name"])[1] for r in co.checks if ": " in r["name"]} | set(vocab["obj"])  # after a colon the object stands alone
+        self.vocab = vocab; self.names = self.split_all({r["name"] for r in co.checks} | {x["label"] for x in co.logs}, vocab)
+        self.acts, self.objs = {a for a, _ in self.names.values()} | set(vocab["act"]), {o for _, o in self.names.values()} | set(vocab["obj"])
+        self.orx = re.compile(r"(?<![a-z])(" + "|".join(map(re.escape, sorted(self.objs, key=len, reverse=True))) + r")(?![a-z])"); name = {r["src"]: self.names[r["name"]] for r in co.checks}
+        same = defaultdict(set)  # lines the approver has put in one group are one step under several names
+        for r in co.approved[1] + co.given[1]:
+            if r["src"] in name: same[(r["process"], r["group"])].add(name[r["src"]])
+        G, A = Groups(), Groups()
+        for v in same.values():
+            v = sorted(v)
+            for (a, o), (b, q) in zip(v, v[1:]): G.add(o, q, 3); A.add(a, b, 3)
+        # a step's instruction names the same thing as the step, often in another word
         for r in co.checks:
-            s = split(r["name"])
-            if s and s[1] in sure: self.names[r["name"]] = s; acts[s[0]] += 1; objs[s[1]] += 1
-            else: plain.append(r["name"])
-        self.acts, self.objs = set(acts) | set(vocab["act"]), set(objs) | set(vocab["obj"])
-        labels = {x["label"] for x in co.logs}
-        for n in plain + sorted(labels):
-            s = self.cut(n.lower())
-            if s: self.names[n] = s; self.acts.add(s[0]); self.objs.add(s[1])
-        self.orx = re.compile(r"(?<![a-z])(" + "|".join(map(re.escape, sorted(self.objs, key=len, reverse=True))) + r")(?![a-z])")
-        # objects: a step's instruction names the same thing as the step, often in another word
-        G = Groups()
-        for r in co.checks:
-            s = self.names.get(r["name"]); m = self.orx.findall(r["instruction"].lower())
-            if s and m: G.add(s[1], max(m, key=len))
-            elif s: G.add(s[1], s[1])
-        for n in labels:
-            if n in self.names: G.add(self.names[n][1], self.names[n][1])
-        self.obj = {**vocab["obj"], **G.join(vocab["obj"])}
-        # actions: a log row and a checklist line for one entity, process and object describe the same action
-        A, rows, lines = Groups(), defaultdict(set), defaultdict(set)
-        for x in co.logs:
-            if x["label"] in self.names: a, o = self.names[x["label"]]; rows[(x["entity"], x["pid"], self.obj.get(o))].add(a)
-        for r in co.checks:
-            if r["name"] in self.names: a, o = self.names[r["name"]]; lines[(r["entity"], r["pid"], self.obj.get(o))].add(a); A.add(a, a)
-        for k, al in lines.items():
-            if len(al) == 1:
-                for b in rows.get(k, ()):
-                    if len(rows[k]) <= 2: A.add(next(iter(al)), b)
-        for v in rows.values():
-            for a in v: A.add(a, a)
-        self.act = {**vocab["act"], **A.join(vocab["act"])}
+            s = name[r["src"]]; m = self.orx.findall(r["instruction"].lower()); G.add(s[1], max(m, key=len) if m else s[1])
+        lines, rows, by = defaultdict(list), defaultdict(dict), defaultdict(dict)
+        for r in co.checks: x = (*name[r["src"]], r["stated_owner"], r["order"]); lines[(r["entity"], r["pid"])].append(x)
+        for x in co.logs: rows[(x["entity"], x["pid"])].setdefault(x["label"], (*self.names[x["label"]], x["perf"]))
+        for (e, p), v in lines.items(): by[p][e] = v
+        owner = lambda l, r: 3.0 if l[2] == r[2] else 1.0; near = lambda l, r: (2.0 if l[2] == r[2] else 1.0) / (1 + abs(l[3] - r[3]))
+        for l, r, w in align([(v, list(rows[k].values()), owner) for k, v in lines.items() if k in rows]) + align([(v[a], v[b], near) for v in by.values() for a, b in zip(sorted(v), sorted(v)[1:])]):
+            if w > .5: A.add(l[0], r[0], w); G.add(l[1], r[1], w)
+        self.obj = {**vocab["obj"], **G.join(vocab["obj"])}; self.act = {**vocab["act"], **A.join(vocab["act"])}
         for a, c in list(self.act.items()):
             for g in gerunds(a): self.act.setdefault(g, c)
         self.arx = re.compile(r"(?<![a-z])(" + "|".join(map(re.escape, sorted(self.act, key=len, reverse=True))) + r")(?![a-z])")
-        self.memo = {}
+        self.memo = {}; self.learn(co, name)
 
-    def cut(self, n):
-        """Split 'gather client file' where the left part is a known action phrase or the right part a known object phrase."""
-        w = n.split(); best = None
-        for i in range(1, len(w)):
-            a, o = " ".join(w[:i]), " ".join(w[i:]); s = (a in self.acts) + (o in self.objs)
-            if s and (best is None or s > best[0]): best = (s, a, o)
-        return best and best[1:]
+    @staticmethod
+    def splits(name, joins=()):
+        """Every way to read a name as (action, object, what is left over). Words run action first, as in any instruction; around punctuation or a joining phrase either side may be the action."""
+        out = []; seg = [x for x in (s.strip() for s in PUNCT.split(name.lower())) if x]; bare = lambda w: " ".join(w[w[0] in DET:][:len(w) - (w[-1] in DET) or None]) if w else ""
+        for k, s in enumerate(seg):
+            w = s.split(); rest = tuple(seg[:k] + seg[k + 1:])
+            for i in range(1, len(w)):
+                if w[i] in DET: continue
+                l = bare(w[:i])
+                if l: out.append((l, " ".join(w[i:]), rest))
+                for n in (1, 2):
+                    j = " ".join(w[i:i + n]); r = bare(w[i + n:])
+                    if j in joins and l and r: out += [(l, r, rest + (j,)), (r, l, rest + (j,))]
+        clean = [bare(s.split()) or s for s in seg]
+        for i in range(len(seg)):
+            for j in range(i + 1, len(seg)): rest = tuple(x for k, x in enumerate(seg) if k not in (i, j)); out += [(clean[j], clean[i], rest), (clean[i], clean[j], rest)]
+        return out or [(clean[0] if clean else name, clean[0] if clean else name, ())]
+
+    def split_all(self, names, vocab):
+        """Pick the reading whose two halves recur most across the company and whose leftover is a stock phrase, not lost meaning; the counts settle in a few rounds."""
+        N = len(names) or 1; seen, mid = Counter(), Counter()
+        for n in names:
+            seg = [x for x in (s.strip() for s in PUNCT.split(n.lower())) if x]; seen.update(set(seg))
+            for s in seg: w = s.split(); mid.update({" ".join(w[i:i + k]) for k in (1, 2) for i in range(1, len(w) - k) if not set(w[i:i + k]) <= DET})
+        joins = {j for j, c in mid.items() if c >= .02 * N}; S, pa, po = {}, Counter(), Counter()
+        for n in names:
+            S[n] = [(a, o, math.prod((seen[r] or mid[r]) / N for r in rest)) for a, o, rest in self.splits(n, joins)]; t = sum(x[2] for x in S[n])
+            for a, o, q in S[n]: pa[a] += q / t; po[o] += q / t
+        for a in vocab["act"]: pa[a] += 3
+        for o in vocab["obj"]: po[o] += 3
+        for _ in range(8):
+            na, no = Counter(), Counter()
+            for s in S.values():
+                w = [pa[a] * po[o] * q for a, o, q in s]; t = sum(w)
+                for (a, o, _), x in zip(s, w): na[a] += x / t; no[o] += x / t
+            for a in vocab["act"]: na[a] += 3
+            for o in vocab["obj"]: no[o] += 3
+            pa, po = na, no
+        return {n: max(s, key=lambda x: (pa[x[0]] * po[x[1]] * x[2], x))[:2] for n, s in S.items()}
+
+    def learn(self, co, name):
+        """What each action and object means for the contract, from training or, for a new word, from this company's approved contracts."""
+        v = self.vocab; fam, dom, trig, n = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter), Counter()
+        for r in co.approved[4] + co.given[4]:
+            if r["src"] in name:
+                a, o = name[r["src"]]; o = self.obj[o]; fam[self.act[a]][r["skill"]] += 1; n[o] += 1
+                for t in r["triggers"]: trig[o][t] += 1
+        for r in co.approved[5] + co.given[5]:
+            if r["src"] in name and r["reads"]: dom[self.obj[name[r["src"]][1]]][r["reads"][0]] += 1
+        top = lambda c, k, d: c[k].most_common(1)[0][0] if c.get(k) else d
+        self.family = {a: v["family"].get(a) or top(fam, a, "intake") for a in set(self.act.values())}; self.domain = {o: v["domain"].get(o) or top(dom, o, "operational") for o in set(self.obj.values())}
+        often = lambda o, t: n[o] and trig[o][t] > .5 * n[o]
+        self.amount = {o for o in self.domain if (o in v["amount"] if o in v["domain"] else often(o, "amount_over_limit"))}; self.sensitive = {o for o in self.domain if (o in v["sensitive"] if o in v["domain"] else often(o, "sensitive_case"))}
 
     def step(self, name):
         s = self.names.get(name)
@@ -119,6 +130,13 @@ class Texts:
         for t, y in rows:
             for w in cls.words(t): c[w][y] += 1
         return {"n": n, "c": c}
+    def also(self, task, rows, weight=3):
+        """Add this company's own approved sentences to what training taught."""
+        p = self.p.get(task); new = self.fit([r for r in rows for _ in range(weight)])
+        if not rows: return
+        n, c = Counter(p["n"]) if p else Counter(), {w: Counter(x) for w, x in p["c"].items()} if p else {}
+        for w, x in new["c"].items(): c.setdefault(w, Counter()).update(x)
+        n.update(new["n"]); self.p = {**self.p, task: {"n": n, "c": c}}
     def __call__(self, task, text):
         p = self.p[task]; ys = sorted(p["n"]); N = sum(p["n"].values()); s = {}
         for y in ys:

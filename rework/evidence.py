@@ -10,7 +10,7 @@ class Step:
 
 class Evidence:
     def __init__(self, co, model):
-        self.co = co; self.rd = Reader(co, model); lex = self.rd.lex; self.vocab = model["vocab"]; self.facts = [(n, self.rd.facts(n)) for n in co.notes]
+        self.co = co; self.rd = Reader(co, model); lex = self.rd.lex; self.own(); self.facts = [(n, self.rd.facts(n)) for n in co.notes]
         logs = defaultdict(list)
         for x in co.logs: x["step"] = lex.step(x["label"]); logs[(x["entity"], x["pid"], x["step"])].append(x)
         self.rows, self.steps = {}, {}; prev = {}
@@ -34,6 +34,24 @@ class Evidence:
             if not s: continue
             if f["kind"] in ("stuck", "complaint"): setattr(s, f["kind"], getattr(s, f["kind"]) + 1)
             elif f["kind"] in ("exception", "habit"): getattr(s, f["kind"]).add(f["entity"])
+
+    def own(self):
+        """Sentences from last year's approved work, labelled by what the approver decided about their step."""
+        co, rd = self.co, self.rd; past = {r["src"] for r in co.approved[1] + co.given[1]}; j3 = {r["src"]: r for r in co.approved[3] + co.given[3]}; j4 = {r["src"]: r for r in co.approved[4] + co.given[4]}
+        if not past: return
+        pids = {r["process"] for r in co.approved[1] + co.given[1]}; T = defaultdict(list); at = {}
+        for r in co.checks:
+            if r["src"] in j3: at.setdefault((r["pid"], rd.lex.step(r["name"])), r["src"])
+        for r in co.checks:
+            s = r["src"]; a, b = j3.get(s), j4.get(s) or {}
+            if r["pid"] not in pids: continue
+            y = "routine" if s not in past else "clear" if a and a["mode"] == "automate" else "judge" if b.get("evidence") in ("observed", "certified") and "missing_evidence" not in b["triggers"] else None
+            if y: T["instruction"].append((rd.mask(r["instruction"]), y))
+        for r in co.rules:
+            if r["source"] == "regulation":
+                f = rd.facts(r); s = at.get((f["pid"], f["step"]))
+                if s: T["rule"].append((rd.mask(r["text"]), "reserved" if j3[s]["mode"] == "humanize" else "control"))
+        for k, v in T.items(): rd.ask.also(k, v)
 
     def kind(self, instruction):
         if not hasattr(self, "_k"): self._k = {}

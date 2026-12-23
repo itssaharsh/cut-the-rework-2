@@ -114,6 +114,629 @@ false,
 ]
 },
 "texts": {
+"approver": {
+"c": {
+"<act>": {
+"wfm": 2
+},
+"<act> they": {
+"wfm": 2
+},
+"<dept>": {
+"hr": 4,
+"pm": 4,
+"tech": 1,
+"wfm": 5
+},
+"<dept> <person>": {
+"hr": 1
+},
+"<dept> as": {
+"pm": 2,
+"tech": 1
+},
+"<dept> coming": {
+"wfm": 2
+},
+"<dept> is": {
+"pm": 2
+},
+"<dept> staffing": {
+"wfm": 3
+},
+"<dept> their": {
+"hr": 3
+},
+"<person>": {
+"hr": 4,
+"pm": 4,
+"tech": 1,
+"wfm": 5
+},
+"<person> approves": {
+"wfm": 3
+},
+"<person> from": {
+"hr": 1
+},
+"<person> is": {
+"wfm": 2
+},
+"<person> now": {
+"hr": 3,
+"tech": 1
+},
+"<person> takes": {
+"pm": 2
+},
+"<person> who": {
+"pm": 2
+},
+"a": {
+"pm": 2
+},
+"a person": {
+"pm": 2
+},
+"a project": {
+"pm": 2
+},
+"above": {
+"tech": 1
+},
+"above everything": {
+"tech": 1
+},
+"always": {
+"hr": 3
+},
+"always what": {
+"hr": 3
+},
+"and": {
+"wfm": 3
+},
+"and will": {
+"wfm": 3
+},
+"approved": {
+"pm": 2
+},
+"approved by": {
+"pm": 2
+},
+"approver": {
+"hr": 1,
+"wfm": 2
+},
+"approver for": {
+"wfm": 2
+},
+"approver in": {
+"hr": 1
+},
+"approves": {
+"tech": 1,
+"wfm": 3
+},
+"approves <dept>": {
+"wfm": 3
+},
+"approves staffing": {
+"tech": 1
+},
+"as": {
+"pm": 2,
+"tech": 1
+},
+"as a": {
+"pm": 2
+},
+"as head": {
+"tech": 1
+},
+"assignment": {
+"hr": 3
+},
+"assignment does": {
+"hr": 3
+},
+"at": {
+"wfm": 2
+},
+"at who": {
+"wfm": 2
+},
+"by": {
+"pm": 2
+},
+"by <person>": {
+"pm": 2
+},
+"capacity": {
+"wfm": 3
+},
+"care": {
+"pm": 2
+},
+"care most": {
+"pm": 2
+},
+"comes": {
+"hr": 1
+},
+"comes first": {
+"hr": 1
+},
+"coming": {
+"wfm": 2
+},
+"coming from": {
+"wfm": 2
+},
+"development": {
+"hr": 3
+},
+"does": {
+"hr": 3
+},
+"does for": {
+"hr": 3
+},
+"everything": {
+"tech": 1
+},
+"favour": {
+"wfm": 3
+},
+"favour whoever": {
+"wfm": 3
+},
+"first": {
+"hr": 4,
+"wfm": 2
+},
+"first at": {
+"wfm": 2
+},
+"first for": {
+"hr": 1
+},
+"first question": {
+"hr": 3
+},
+"fits": {
+"pm": 2
+},
+"fits the": {
+"pm": 2
+},
+"for": {
+"hr": 4,
+"pm": 4,
+"wfm": 2
+},
+"for <dept>": {
+"hr": 3,
+"pm": 4,
+"wfm": 2
+},
+"for the": {
+"hr": 3
+},
+"for them": {
+"hr": 1
+},
+"from": {
+"hr": 1,
+"wfm": 5
+},
+"from now": {
+"wfm": 3
+},
+"from the": {
+"hr": 1
+},
+"from workforce": {
+"wfm": 2
+},
+"growth": {
+"hr": 1
+},
+"growth of": {
+"hr": 1
+},
+"has": {
+"wfm": 5
+},
+"has capacity": {
+"wfm": 3
+},
+"has the": {
+"wfm": 2
+},
+"head": {
+"tech": 1
+},
+"head of": {
+"tech": 1
+},
+"hours": {
+"wfm": 2
+},
+"in": {
+"hr": 1,
+"tech": 1
+},
+"in <dept>": {
+"hr": 1,
+"tech": 1
+},
+"individual": {
+"hr": 1
+},
+"individual comes": {
+"hr": 1
+},
+"is": {
+"hr": 3,
+"pm": 2,
+"wfm": 2
+},
+"is always": {
+"hr": 3
+},
+"is now": {
+"pm": 2
+},
+"is the": {
+"wfm": 2
+},
+"job": {
+"pm": 2
+},
+"look": {
+"wfm": 2
+},
+"look first": {
+"wfm": 2
+},
+"manager": {
+"pm": 2
+},
+"manager they": {
+"pm": 2
+},
+"most": {
+"pm": 2
+},
+"most that": {
+"pm": 2
+},
+"new": {
+"hr": 1,
+"wfm": 2
+},
+"new staffing": {
+"hr": 1,
+"wfm": 2
+},
+"now": {
+"hr": 3,
+"pm": 2,
+"tech": 1,
+"wfm": 3
+},
+"now <person>": {
+"wfm": 3
+},
+"now approved": {
+"pm": 2
+},
+"now approves": {
+"tech": 1
+},
+"now signs": {
+"hr": 3
+},
+"of": {
+"hr": 1,
+"pm": 2,
+"tech": 1
+},
+"of skill": {
+"tech": 1
+},
+"of technology": {
+"tech": 1
+},
+"of the": {
+"hr": 1
+},
+"of working": {
+"pm": 2
+},
+"off": {
+"hr": 3,
+"pm": 2
+},
+"off for": {
+"pm": 2
+},
+"off staffing": {
+"hr": 3
+},
+"over": {
+"pm": 2
+},
+"over staffing": {
+"pm": 2
+},
+"people": {
+"hr": 1,
+"pm": 2
+},
+"people team": {
+"hr": 1
+},
+"people whose": {
+"pm": 2
+},
+"person": {
+"hr": 3,
+"pm": 2
+},
+"person s": {
+"hr": 3,
+"pm": 2
+},
+"picks": {
+"pm": 2
+},
+"picks people": {
+"pm": 2
+},
+"project": {
+"pm": 2
+},
+"project manager": {
+"pm": 2
+},
+"proof": {
+"tech": 1
+},
+"proof of": {
+"tech": 1
+},
+"question": {
+"hr": 3
+},
+"question is": {
+"hr": 3
+},
+"really": {
+"wfm": 3
+},
+"really has": {
+"wfm": 3
+},
+"s": {
+"hr": 3,
+"pm": 2
+},
+"s development": {
+"hr": 3
+},
+"s way": {
+"pm": 2
+},
+"sign": {
+"pm": 2
+},
+"sign off": {
+"pm": 2
+},
+"signs": {
+"hr": 3
+},
+"signs off": {
+"hr": 3
+},
+"skill": {
+"tech": 1
+},
+"skill above": {
+"tech": 1
+},
+"staffing": {
+"hr": 4,
+"pm": 4,
+"tech": 1,
+"wfm": 5
+},
+"staffing and": {
+"wfm": 3
+},
+"staffing approver": {
+"hr": 1,
+"wfm": 2
+},
+"staffing for": {
+"hr": 3,
+"pm": 2
+},
+"staffing in": {
+"tech": 1
+},
+"staffing sign": {
+"pm": 2
+},
+"style": {
+"pm": 2
+},
+"style fits": {
+"pm": 2
+},
+"suits": {
+"pm": 2
+},
+"suits the": {
+"pm": 2
+},
+"takes": {
+"pm": 2
+},
+"takes over": {
+"pm": 2
+},
+"task": {
+"pm": 2
+},
+"team": {
+"hr": 1
+},
+"team growth": {
+"hr": 1
+},
+"technology": {
+"tech": 1
+},
+"technology they": {
+"tech": 1
+},
+"that": {
+"pm": 2
+},
+"that a": {
+"pm": 2
+},
+"the": {
+"hr": 4,
+"pm": 4,
+"wfm": 2
+},
+"the assignment": {
+"hr": 3
+},
+"the hours": {
+"wfm": 2
+},
+"the individual": {
+"hr": 1
+},
+"the job": {
+"pm": 2
+},
+"the new": {
+"wfm": 2
+},
+"the people": {
+"hr": 1
+},
+"the person": {
+"hr": 3
+},
+"the task": {
+"pm": 2
+},
+"their": {
+"hr": 3
+},
+"their first": {
+"hr": 3
+},
+"them": {
+"hr": 1
+},
+"they": {
+"pm": 2,
+"tech": 1,
+"wfm": 2
+},
+"they care": {
+"pm": 2
+},
+"they look": {
+"wfm": 2
+},
+"they want": {
+"tech": 1
+},
+"truly": {
+"wfm": 2
+},
+"truly has": {
+"wfm": 2
+},
+"want": {
+"tech": 1
+},
+"want proof": {
+"tech": 1
+},
+"way": {
+"pm": 2
+},
+"way of": {
+"pm": 2
+},
+"what": {
+"hr": 3
+},
+"what the": {
+"hr": 3
+},
+"who": {
+"pm": 2,
+"wfm": 2
+},
+"who picks": {
+"pm": 2
+},
+"who truly": {
+"wfm": 2
+},
+"whoever": {
+"wfm": 3
+},
+"whoever really": {
+"wfm": 3
+},
+"whose": {
+"pm": 2
+},
+"whose working": {
+"pm": 2
+},
+"will": {
+"wfm": 3
+},
+"will favour": {
+"wfm": 3
+},
+"workforce": {
+"wfm": 2
+},
+"workforce <act>": {
+"wfm": 2
+},
+"working": {
+"pm": 4
+},
+"working style": {
+"pm": 2
+},
+"working suits": {
+"pm": 2
+}
+},
+"n": {
+"hr": 4,
+"pm": 4,
+"tech": 1,
+"wfm": 5
+}
+},
 "depends": {
 "c": {
 "<p": {

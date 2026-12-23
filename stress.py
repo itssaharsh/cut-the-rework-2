@@ -4,6 +4,7 @@ Trains on companies T01 to T07, scores on T08 to T14 and dev. Each seed hides a 
 import argparse, json, os, random, statistics, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 from rework.reader import gerunds
+from rename import rename
 import train
 
 
@@ -18,23 +19,25 @@ def hide(vocab, share, rng):
 
 
 def one(job):
-    kit, words, phrases, seed, src, name = job; sys.path.insert(0, kit); from ctr2 import score; import run
-    m = json.load(open(src)); out = f"{os.path.dirname(src)}/{seed}/{name}"; run.solve(f"{kit}/data/{name}", out, m); r = score.score_company(f"{kit}/data/{name}", out)
+    kit, new, vocab, seed, src, name = job; sys.path.insert(0, kit); from ctr2 import score; import run
+    m = json.load(open(src)); out = f"{os.path.dirname(src)}/{seed}/{name}"; data = f"{kit}/data/{name}"
+    if new: data = f"{out}/data"; rename(f"{kit}/data/{name}", data, vocab, seed)
+    run.solve(data, out, m); r = score.score_company(data, out)
     return seed, r["scores"], r["detail"]
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--kit", required=True); ap.add_argument("--words", type=float, default=.67); ap.add_argument("--phrases", type=float, default=.5); ap.add_argument("--seeds", type=int, default=3); ap.add_argument("--detail", default="")
+    ap = argparse.ArgumentParser(); ap.add_argument("--kit", required=True); ap.add_argument("--words", type=float, default=.67); ap.add_argument("--phrases", type=float, default=.5); ap.add_argument("--seeds", type=int, default=3); ap.add_argument("--detail", default=""); ap.add_argument("--new", action="store_true", help="also rewrite each test company in made-up words, new name layouts and opaque field names")
     a = ap.parse_args(); kit = os.path.abspath(os.path.expanduser(a.kit)); tr = [f"T{i:02d}" for i in range(1, 8)]; te = [f"train/T{i:02d}" for i in range(8, 15)] + [f"dev/D{i:02d}" for i in range(1, 5)]; W = {**{str(j): 9 for j in range(1, 8)}, "8": 17, "planted": 10}
     with tempfile.TemporaryDirectory() as tmp:
         jobs = []
         for s in range(a.seeds):
             rng = random.Random(s); full = json.load(open(f"{kit}/baselines/train_vocab.json")); v = hide(full, a.words, rng); m = train.fit(kit, [f"{kit}/data/train/{t}" for t in tr], full, lambda p: rng.random() >= a.phrases); m["vocab"] = v
-            json.dump(m, open(f"{tmp}/{s}.json", "w")); jobs += [(kit, a.words, a.phrases, s, f"{tmp}/{s}.json", c) for c in te]
+            json.dump(m, open(f"{tmp}/{s}.json", "w")); jobs += [(kit, a.new, full, s, f"{tmp}/{s}.json", c) for c in te]
         with ProcessPoolExecutor() as ex: res = list(ex.map(one, jobs))
     tot = []
     for s in range(a.seeds):
         sc = {j: statistics.mean(r[1][j] for r in res if r[0] == s) for j in W}; tot.append(sum(W[j] * sc[j] / 100 for j in W)); print(f"seed {s}", round(tot[-1], 2), {j: round(x, 1) for j, x in sc.items()})
-    print(f"words hidden {a.words}, phrasings hidden {a.phrases}: mean {statistics.mean(tot):.2f} of 90")
+    print(f"words hidden {a.words}, phrasings hidden {a.phrases}{', all words and layouts new' if a.new else ''}: mean {statistics.mean(tot):.2f} of 90")
     for j in filter(None, a.detail.split(",")):
         ks = {k for r in res for k, v in r[2][j].items() if isinstance(v, (int, float))}; print(j, {k: round(statistics.mean(r[2][j][k] for r in res if isinstance(r[2][j].get(k), (int, float))), 3) for k in sorted(ks)})
