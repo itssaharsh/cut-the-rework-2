@@ -1,0 +1,1567 @@
+{
+"texts": {
+"depends": {
+"c": {
+"<p": {
+"p1": 35,
+"p2": 64
+},
+"<p >": {
+"p1": 35,
+"p2": 64
+},
+">": {
+"p1": 35,
+"p2": 64
+},
+"> before": {
+"p1": 17
+},
+"> cannot": {
+"p2": 19
+},
+"> change": {
+"p2": 14
+},
+"> depends": {
+"p2": 14
+},
+"> feeds": {
+"p1": 18
+},
+"> first": {
+"p2": 14
+},
+"> goes": {
+"p1": 18
+},
+"> has": {
+"p2": 14
+},
+"> is": {
+"p2": 36
+},
+"> so": {
+"p1": 18
+},
+"> until": {
+"p2": 17
+},
+"any": {
+"p2": 14
+},
+"any redesign": {
+"p2": 14
+},
+"be": {
+"p2": 19
+},
+"be redesigned": {
+"p2": 19
+},
+"because": {
+"p2": 19
+},
+"because it": {
+"p2": 19
+},
+"before": {
+"p1": 17
+},
+"before <p": {
+"p1": 17
+},
+"cannot": {
+"p2": 19
+},
+"cannot be": {
+"p2": 19
+},
+"change": {
+"p2": 14
+},
+"change <p": {
+"p2": 14
+},
+"consumes": {
+"p2": 19
+},
+"consumes its": {
+"p2": 19
+},
+"depends": {
+"p2": 14
+},
+"depends on": {
+"p2": 14
+},
+"feeds": {
+"p1": 18
+},
+"feeds <p": {
+"p1": 18
+},
+"first": {
+"p1": 18,
+"p2": 14
+},
+"for": {
+"p2": 14
+},
+"for <p": {
+"p2": 14
+},
+"goes": {
+"p1": 18
+},
+"goes first": {
+"p1": 18
+},
+"has": {
+"p2": 14
+},
+"has to": {
+"p2": 14
+},
+"hold": {
+"p2": 17
+},
+"hold <p": {
+"p2": 17
+},
+"is": {
+"p2": 36
+},
+"is live": {
+"p2": 17
+},
+"is settled": {
+"p2": 19
+},
+"it": {
+"p2": 19
+},
+"it consumes": {
+"p2": 19
+},
+"its": {
+"p2": 19
+},
+"its output": {
+"p2": 19
+},
+"live": {
+"p2": 17
+},
+"new": {
+"p2": 17
+},
+"new <p": {
+"p2": 17
+},
+"note": {
+"p1": 17
+},
+"note <p": {
+"p1": 17
+},
+"of": {
+"p2": 14
+},
+"of <p": {
+"p2": 14
+},
+"on": {
+"p2": 14
+},
+"on <p": {
+"p2": 14
+},
+"output": {
+"p2": 19
+},
+"redesign": {
+"p2": 14
+},
+"redesign of": {
+"p2": 14
+},
+"redesigned": {
+"p2": 19
+},
+"redesigned until": {
+"p2": 19
+},
+"sequence": {
+"p1": 17
+},
+"sequence note": {
+"p1": 17
+},
+"settled": {
+"p2": 19
+},
+"settled because": {
+"p2": 19
+},
+"so": {
+"p1": 18
+},
+"so <p": {
+"p1": 18
+},
+"the": {
+"p2": 17
+},
+"the new": {
+"p2": 17
+},
+"to": {
+"p2": 14
+},
+"to wait": {
+"p2": 14
+},
+"until": {
+"p2": 36
+},
+"until <p": {
+"p2": 19
+},
+"until the": {
+"p2": 17
+},
+"wait": {
+"p2": 14
+},
+"wait for": {
+"p2": 14
+}
+},
+"n": {
+"p1": 35,
+"p2": 64
+}
+},
+"instruction": {
+"c": {
+"<obj>": {
+"clear": 9878,
+"judge": 7766,
+"routine": 2011
+},
+"<obj> as": {
+"routine": 543
+},
+"<obj> can": {
+"judge": 1965
+},
+"<obj> is": {
+"clear": 4876,
+"judge": 1977
+},
+"<obj> means": {
+"clear": 2507
+},
+"<obj> no": {
+"judge": 1963
+},
+"<obj> step": {
+"routine": 507
+},
+"<obj> task": {
+"routine": 493
+},
+"<obj> using": {
+"routine": 468
+},
+"<obj> within": {
+"clear": 2495
+},
+"a": {
+"clear": 2507
+},
+"a fixed": {
+"clear": 2507
+},
+"acceptable": {
+"judge": 1977
+},
+"acceptable in": {
+"judge": 1977
+},
+"accepted": {
+"judge": 1965
+},
+"alike": {
+"judge": 1963
+},
+"all": {
+"clear": 2507
+},
+"all boxes": {
+"clear": 2507
+},
+"alongside": {
+"judge": 1861
+},
+"alongside the": {
+"judge": 1861
+},
+"and": {
+"clear": 4876
+},
+"and consistent": {
+"clear": 2498
+},
+"and matches": {
+"clear": 2378
+},
+"apply": {
+"clear": 2495
+},
+"apply the": {
+"clear": 2495
+},
+"are": {
+"judge": 1963
+},
+"are alike": {
+"judge": 1963
+},
+"as": {
+"routine": 543
+},
+"as trained": {
+"routine": 543
+},
+"back": {
+"clear": 2495
+},
+"be": {
+"judge": 1965
+},
+"be accepted": {
+"judge": 1965
+},
+"before": {
+"judge": 1963
+},
+"before deciding": {
+"judge": 1963
+},
+"boxes": {
+"clear": 2507
+},
+"boxes ticked": {
+"clear": 2507
+},
+"by": {
+"judge": 1965
+},
+"by case": {
+"judge": 1965
+},
+"can": {
+"judge": 1965
+},
+"can be": {
+"judge": 1965
+},
+"carry": {
+"routine": 493
+},
+"carry out": {
+"routine": 493
+},
+"case": {
+"judge": 1965
+},
+"case by": {
+"judge": 1965
+},
+"case whether": {
+"judge": 1965
+},
+"cases": {
+"judge": 1963
+},
+"cases are": {
+"judge": 1963
+},
+"checklist": {
+"clear": 2507
+},
+"checklist decides": {
+"clear": 2507
+},
+"circumstances": {
+"judge": 1977
+},
+"client": {
+"judge": 1861
+},
+"client s": {
+"judge": 1861
+},
+"complete": {
+"clear": 2378,
+"routine": 507
+},
+"complete and": {
+"clear": 2378
+},
+"complete the": {
+"routine": 507
+},
+"consider": {
+"judge": 1861
+},
+"consider the": {
+"judge": 1861
+},
+"consistent": {
+"clear": 2498
+},
+"consistent fail": {
+"clear": 2498
+},
+"context": {
+"judge": 1963
+},
+"context before": {
+"judge": 1963
+},
+"continue": {
+"clear": 2507
+},
+"decide": {
+"judge": 1965
+},
+"decide case": {
+"judge": 1965
+},
+"decides": {
+"clear": 2507
+},
+"decides this": {
+"clear": 2507
+},
+"deciding": {
+"judge": 1963
+},
+"deciding on": {
+"judge": 1963
+},
+"every": {
+"clear": 2498
+},
+"every field": {
+"clear": 2498
+},
+"experience": {
+"judge": 1861
+},
+"experience consider": {
+"judge": 1861
+},
+"fail": {
+"clear": 2498
+},
+"fail otherwise": {
+"clear": 2498
+},
+"field": {
+"clear": 2498
+},
+"field of": {
+"clear": 2498
+},
+"fixed": {
+"clear": 2507
+},
+"fixed checklist": {
+"clear": 2507
+},
+"following": {
+"routine": 507
+},
+"following the": {
+"routine": 507
+},
+"for": {
+"clear": 2507
+},
+"for the": {
+"clear": 2507
+},
+"forward": {
+"clear": 2495
+},
+"forward outside": {
+"clear": 2495
+},
+"goes": {
+"clear": 2495
+},
+"goes back": {
+"clear": 2495
+},
+"goes forward": {
+"clear": 2495
+},
+"guide": {
+"routine": 507
+},
+"handle": {
+"routine": 543
+},
+"handle the": {
+"routine": 543
+},
+"if": {
+"clear": 2378
+},
+"if the": {
+"clear": 2378
+},
+"in": {
+"judge": 1977
+},
+"in the": {
+"judge": 1977
+},
+"is": {
+"clear": 4876,
+"judge": 1977
+},
+"is acceptable": {
+"judge": 1977
+},
+"is complete": {
+"clear": 2378
+},
+"is present": {
+"clear": 2498
+},
+"it": {
+"clear": 2378
+},
+"judgement": {
+"judge": 1977
+},
+"judgement on": {
+"judge": 1977
+},
+"local": {
+"routine": 493
+},
+"local practice": {
+"routine": 493
+},
+"matches": {
+"clear": 2378
+},
+"matches the": {
+"clear": 2378
+},
+"means": {
+"clear": 2507
+},
+"means continue": {
+"clear": 2507
+},
+"needs": {
+"judge": 1861
+},
+"needs experience": {
+"judge": 1861
+},
+"no": {
+"judge": 1963
+},
+"no two": {
+"judge": 1963
+},
+"notes": {
+"routine": 468
+},
+"of": {
+"clear": 2498
+},
+"of the": {
+"clear": 2498
+},
+"on": {
+"judge": 3940
+},
+"on the": {
+"judge": 1963
+},
+"on whether": {
+"judge": 1977
+},
+"otherwise": {
+"clear": 4876
+},
+"otherwise return": {
+"clear": 2378
+},
+"out": {
+"routine": 493
+},
+"out the": {
+"routine": 493
+},
+"outside": {
+"clear": 2495
+},
+"outside goes": {
+"clear": 2495
+},
+"pass": {
+"clear": 2498
+},
+"pass when": {
+"clear": 2498
+},
+"per": {
+"routine": 493
+},
+"per local": {
+"routine": 493
+},
+"practice": {
+"routine": 493
+},
+"present": {
+"clear": 2498
+},
+"present and": {
+"clear": 2498
+},
+"proceed": {
+"clear": 2378
+},
+"proceed otherwise": {
+"clear": 2378
+},
+"record": {
+"clear": 2378
+},
+"record proceed": {
+"clear": 2378
+},
+"return": {
+"clear": 2378
+},
+"return it": {
+"clear": 2378
+},
+"rule": {
+"clear": 2495
+},
+"rule <obj>": {
+"clear": 2495
+},
+"s": {
+"judge": 1861
+},
+"s situation": {
+"judge": 1861
+},
+"situation": {
+"judge": 1861
+},
+"situation alongside": {
+"judge": 1861
+},
+"standard": {
+"clear": 2495
+},
+"standard rule": {
+"clear": 2495
+},
+"step": {
+"routine": 507
+},
+"step following": {
+"routine": 507
+},
+"task": {
+"routine": 493
+},
+"task per": {
+"routine": 493
+},
+"team": {
+"routine": 507
+},
+"team guide": {
+"routine": 507
+},
+"the": {
+"clear": 9878,
+"judge": 7766,
+"routine": 2011
+},
+"the <obj>": {
+"clear": 7383,
+"judge": 7766,
+"routine": 2011
+},
+"the circumstances": {
+"judge": 1977
+},
+"the client": {
+"judge": 1861
+},
+"the context": {
+"judge": 1963
+},
+"the record": {
+"clear": 2378
+},
+"the standard": {
+"clear": 2495
+},
+"the team": {
+"routine": 507
+},
+"the usual": {
+"routine": 468
+},
+"this": {
+"clear": 2507,
+"judge": 1861
+},
+"this all": {
+"clear": 2507
+},
+"this needs": {
+"judge": 1861
+},
+"through": {
+"routine": 468
+},
+"through the": {
+"routine": 468
+},
+"ticked": {
+"clear": 2507
+},
+"ticked for": {
+"clear": 2507
+},
+"tolerance": {
+"clear": 2495
+},
+"tolerance goes": {
+"clear": 2495
+},
+"trained": {
+"routine": 543
+},
+"two": {
+"judge": 1963
+},
+"two cases": {
+"judge": 1963
+},
+"use": {
+"judge": 1977
+},
+"use your": {
+"judge": 1977
+},
+"using": {
+"routine": 468
+},
+"using the": {
+"routine": 468
+},
+"usual": {
+"routine": 468
+},
+"usual notes": {
+"routine": 468
+},
+"weigh": {
+"judge": 1963
+},
+"weigh the": {
+"judge": 1963
+},
+"when": {
+"clear": 2498
+},
+"when every": {
+"clear": 2498
+},
+"whether": {
+"judge": 3942
+},
+"whether the": {
+"judge": 3942
+},
+"within": {
+"clear": 2495
+},
+"within tolerance": {
+"clear": 2495
+},
+"work": {
+"routine": 468
+},
+"work through": {
+"routine": 468
+},
+"your": {
+"judge": 1977
+},
+"your judgement": {
+"judge": 1977
+}
+},
+"n": {
+"clear": 9878,
+"judge": 7766,
+"routine": 2011
+}
+},
+"rule": {
+"c": {
+"<act>": {
+"control": 576,
+"reserved": 730
+},
+"<act> the": {
+"control": 576,
+"reserved": 730
+},
+"<cite>": {
+"control": 576,
+"reserved": 730
+},
+"<cite> <act>": {
+"reserved": 112
+},
+"<cite> a": {
+"reserved": 136
+},
+"<cite> and": {
+"control": 105
+},
+"<cite> forbids": {
+"reserved": 136
+},
+"<cite> lists": {
+"control": 99
+},
+"<cite> makes": {
+"control": 99
+},
+"<cite> nobody": {
+"control": 100
+},
+"<obj>": {
+"control": 576,
+"reserved": 730
+},
+"<obj> <proc>": {
+"control": 99,
+"reserved": 99
+},
+"<obj> for": {
+"reserved": 112
+},
+"<obj> from": {
+"control": 100
+},
+"<obj> in": {
+"control": 204,
+"reserved": 519
+},
+"<obj> must": {
+"control": 99
+},
+"<obj> removal": {
+"control": 74
+},
+"<proc>": {
+"control": 576,
+"reserved": 730
+},
+"<proc> <act>": {
+"control": 74
+},
+"<proc> <cite>": {
+"control": 99,
+"reserved": 217
+},
+"<proc> as": {
+"control": 99
+},
+"<proc> is": {
+"control": 105,
+"reserved": 129
+},
+"<proc> may": {
+"reserved": 112
+},
+"<proc> the": {
+"control": 99
+},
+"<proc> to": {
+"reserved": 136
+},
+"a": {
+"control": 204,
+"reserved": 390
+},
+"a machine": {
+"reserved": 136
+},
+"a mandatory": {
+"control": 99
+},
+"a named": {
+"control": 105,
+"reserved": 136
+},
+"a qualified": {
+"reserved": 118
+},
+"accountable": {
+"reserved": 129
+},
+"accountable individual": {
+"reserved": 129
+},
+"an": {
+"reserved": 129
+},
+"an accountable": {
+"reserved": 129
+},
+"and": {
+"control": 105
+},
+"and may": {
+"control": 105
+},
+"as": {
+"control": 99
+},
+"as a": {
+"control": 99
+},
+"auditors": {
+"control": 99
+},
+"auditors rely": {
+"control": 99
+},
+"be": {
+"control": 105,
+"reserved": 112
+},
+"be delegated": {
+"reserved": 112
+},
+"be removed": {
+"control": 105
+},
+"by": {
+"control": 74,
+"reserved": 129
+},
+"by <cite>": {
+"control": 74,
+"reserved": 129
+},
+"carry": {
+"reserved": 118
+},
+"carry out": {
+"reserved": 118
+},
+"compulsory": {
+"control": 99
+},
+"control": {
+"control": 278
+},
+"control register": {
+"control": 74
+},
+"control under": {
+"control": 105
+},
+"decides": {
+"reserved": 136
+},
+"decides when": {
+"reserved": 136
+},
+"decision": {
+"reserved": 99
+},
+"decision required": {
+"reserved": 99
+},
+"delegated": {
+"reserved": 112
+},
+"delegated to": {
+"reserved": 112
+},
+"drop": {
+"control": 100
+},
+"drop <act>": {
+"control": 100
+},
+"for": {
+"reserved": 112
+},
+"for <proc>": {
+"reserved": 112
+},
+"forbids": {
+"reserved": 136
+},
+"forbids leaving": {
+"reserved": 136
+},
+"from": {
+"control": 100
+},
+"from <proc>": {
+"control": 100
+},
+"human": {
+"reserved": 235
+},
+"human decides": {
+"reserved": 136
+},
+"human decision": {
+"reserved": 99
+},
+"in": {
+"control": 204,
+"reserved": 519
+},
+"in <proc>": {
+"control": 204,
+"reserved": 519
+},
+"individual": {
+"reserved": 129
+},
+"individual by": {
+"reserved": 129
+},
+"is": {
+"control": 105,
+"reserved": 129
+},
+"is a": {
+"control": 105
+},
+"is reserved": {
+"reserved": 129
+},
+"it": {
+"control": 99
+},
+"it compulsory": {
+"control": 99
+},
+"leaving": {
+"reserved": 136
+},
+"leaving <act>": {
+"reserved": 136
+},
+"lists": {
+"control": 99
+},
+"lists <act>": {
+"control": 99
+},
+"machine": {
+"reserved": 136
+},
+"makes": {
+"control": 99
+},
+"makes it": {
+"control": 99
+},
+"mandatory": {
+"control": 99
+},
+"mandatory control": {
+"control": 99
+},
+"may": {
+"control": 205,
+"reserved": 112
+},
+"may drop": {
+"control": 100
+},
+"may not": {
+"control": 105,
+"reserved": 112
+},
+"must": {
+"control": 99,
+"reserved": 118
+},
+"must personally": {
+"reserved": 118
+},
+"must stay": {
+"control": 99
+},
+"named": {
+"control": 105,
+"reserved": 136
+},
+"named control": {
+"control": 105
+},
+"named human": {
+"reserved": 136
+},
+"nobody": {
+"control": 100
+},
+"nobody may": {
+"control": 100
+},
+"not": {
+"control": 105,
+"reserved": 112
+},
+"not be": {
+"control": 105,
+"reserved": 112
+},
+"of": {
+"control": 99
+},
+"of <act>": {
+"control": 99
+},
+"on": {
+"control": 99
+},
+"on <act>": {
+"control": 99
+},
+"out": {
+"reserved": 118
+},
+"out <act>": {
+"reserved": 118
+},
+"per": {
+"control": 99
+},
+"per <cite>": {
+"control": 99
+},
+"person": {
+"reserved": 118
+},
+"person must": {
+"reserved": 118
+},
+"personally": {
+"reserved": 118
+},
+"personally carry": {
+"reserved": 118
+},
+"prohibited": {
+"control": 74
+},
+"prohibited by": {
+"control": 74
+},
+"qualified": {
+"reserved": 118
+},
+"qualified person": {
+"reserved": 118
+},
+"register": {
+"control": 74
+},
+"register <proc>": {
+"control": 74
+},
+"rely": {
+"control": 99
+},
+"rely on": {
+"control": 99
+},
+"removal": {
+"control": 74
+},
+"removal prohibited": {
+"control": 74
+},
+"removed": {
+"control": 105
+},
+"required": {
+"reserved": 99
+},
+"required <act>": {
+"reserved": 99
+},
+"reserved": {
+"reserved": 129
+},
+"reserved to": {
+"reserved": 129
+},
+"software": {
+"reserved": 112
+},
+"stay": {
+"control": 99
+},
+"stay per": {
+"control": 99
+},
+"step": {
+"control": 99
+},
+"step of": {
+"control": 99
+},
+"the": {
+"control": 576,
+"reserved": 730
+},
+"the <obj>": {
+"control": 576,
+"reserved": 730
+},
+"the step": {
+"control": 99
+},
+"to": {
+"reserved": 377
+},
+"to a": {
+"reserved": 136
+},
+"to an": {
+"reserved": 129
+},
+"to software": {
+"reserved": 112
+},
+"under": {
+"control": 105
+},
+"under <cite>": {
+"control": 105
+},
+"when": {
+"reserved": 136
+},
+"when <act>": {
+"reserved": 136
+}
+},
+"n": {
+"control": 576,
+"reserved": 730
+}
+}
+},
+"vocab": {
+"act": {
+"alert staff to": "notify",
+"alerting staff to": "notify",
+"allocate": "assign",
+"allocating": "assign",
+"amend": "update",
+"amending": "update",
+"appraise": "assess",
+"appraising": "assess",
+"approve": "approve",
+"approving": "approve",
+"archive": "archive",
+"archiving": "archive",
+"ask for": "request",
+"asking for": "request",
+"assess": "assess",
+"assessing": "assess",
+"assign": "assign",
+"assigning": "assign",
+"authorise": "approve",
+"authorising": "approve",
+"balance": "reconcile",
+"balancing": "reconcile",
+"book": "schedule",
+"booking": "schedule",
+"calculate": "calculate",
+"calculating": "calculate",
+"call for": "request",
+"calling for": "request",
+"capture": "record",
+"capturing": "record",
+"chase": "request",
+"chasing": "request",
+"check": "verify",
+"checking": "verify",
+"clear": "approve",
+"clearing": "approve",
+"collect": "collect",
+"collecting": "collect",
+"compile": "prepare",
+"compiling": "prepare",
+"compute": "calculate",
+"computing": "calculate",
+"confirm": "verify",
+"confirming": "verify",
+"dispatch": "send",
+"dispatching": "send",
+"draft": "prepare",
+"drafting": "prepare",
+"draw up": "prepare",
+"drawing up": "prepare",
+"enter": "record",
+"entering": "record",
+"escalate": "escalate",
+"escalating": "escalate",
+"evaluate": "assess",
+"evaluating": "assess",
+"file": "archive",
+"filing": "archive",
+"fix": "resolve",
+"fixing": "resolve",
+"flag": "escalate",
+"flagging": "escalate",
+"forward": "send",
+"forwarding": "send",
+"gather": "collect",
+"gathering": "collect",
+"hand over": "assign",
+"handing over": "assign",
+"inform people about": "notify",
+"informing people about": "notify",
+"issue": "send",
+"issuing": "send",
+"link": "match",
+"linking": "match",
+"log": "record",
+"logging": "record",
+"map": "match",
+"mapping": "match",
+"match": "match",
+"matching": "match",
+"notify the team of": "notify",
+"notifying the team of": "notify",
+"obtain": "collect",
+"obtaining": "collect",
+"pair up": "match",
+"pairing up": "match",
+"plan": "schedule",
+"planning": "schedule",
+"prepare": "prepare",
+"preparing": "prepare",
+"pull together": "collect",
+"pulling together": "collect",
+"raise": "escalate",
+"raising": "escalate",
+"reconcile": "reconcile",
+"reconciling": "reconcile",
+"record": "record",
+"recording": "record",
+"refer": "escalate",
+"referring": "escalate",
+"refresh": "update",
+"refreshing": "update",
+"request": "request",
+"requesting": "request",
+"resolve": "resolve",
+"resolving": "resolve",
+"review": "assess",
+"reviewing": "assess",
+"revise": "update",
+"revising": "update",
+"route": "assign",
+"routing": "assign",
+"schedule": "schedule",
+"scheduling": "schedule",
+"send": "send",
+"sending": "send",
+"settle": "resolve",
+"settling": "resolve",
+"shelve": "archive",
+"shelving": "archive",
+"sign off": "approve",
+"signing off": "approve",
+"slot in": "schedule",
+"slotting in": "schedule",
+"sort out": "resolve",
+"sorting out": "resolve",
+"square": "reconcile",
+"squaring": "reconcile",
+"store": "archive",
+"storing": "archive",
+"tally": "calculate",
+"tallying": "calculate",
+"tell colleagues about": "notify",
+"telling colleagues about": "notify",
+"tie out": "reconcile",
+"tying out": "reconcile",
+"update": "update",
+"updating": "update",
+"validate": "verify",
+"validating": "verify",
+"verify": "verify",
+"verifying": "verify",
+"work out": "calculate",
+"working out": "calculate"
+},
+"amount": [
+"fee",
+"invoice",
+"payment",
+"tax",
+"valuation"
+],
+"domain": {
+"access": "security",
+"application": "client_record",
+"appointment": "operational",
+"complaint": "case_notes",
+"consent": "client_record",
+"contract": "client_record",
+"eligibility": "client_record",
+"exception": "case_notes",
+"fee": "financial",
+"handover": "operational",
+"identity": "client_identity",
+"invoice": "financial",
+"payment": "financial",
+"record": "client_record",
+"report": "operational",
+"risk": "risk",
+"sample": "operational",
+"stock": "operational",
+"tax": "financial",
+"valuation": "financial"
+},
+"fam_word": {
+"approval": "approval",
+"calculation": "calculation",
+"communication": "communication",
+"data_entry": "data entry",
+"exception_handling": "exception handling",
+"intake": "intake",
+"reconciliation": "reconciliation",
+"scheduling": "scheduling",
+"verification": "verification"
+},
+"family": {
+"approve": "approval",
+"archive": "data_entry",
+"assess": "verification",
+"assign": "scheduling",
+"calculate": "calculation",
+"collect": "intake",
+"escalate": "exception_handling",
+"match": "reconciliation",
+"notify": "communication",
+"prepare": "communication",
+"reconcile": "reconciliation",
+"record": "data_entry",
+"request": "intake",
+"resolve": "exception_handling",
+"schedule": "scheduling",
+"send": "communication",
+"update": "data_entry",
+"verify": "verification"
+},
+"obj": {
+"access rights": "access",
+"account profile": "record",
+"agreement": "contract",
+"anomaly": "exception",
+"application form": "application",
+"appointment": "appointment",
+"appraisal figure": "valuation",
+"audit selection": "sample",
+"bill": "invoice",
+"booking": "appointment",
+"charge": "fee",
+"client file": "record",
+"complaint": "complaint",
+"consent": "consent",
+"contract": "contract",
+"customer record": "record",
+"eligibility": "eligibility",
+"entitlement": "eligibility",
+"exception": "exception",
+"exposure grade": "risk",
+"fee": "fee",
+"fiscal declaration": "tax",
+"funds transfer": "payment",
+"grievance": "complaint",
+"handover note": "handover",
+"id papers": "identity",
+"identity documents": "identity",
+"inventory count": "stock",
+"invoice": "invoice",
+"login privileges": "access",
+"management pack": "report",
+"monthly report": "report",
+"out-of-policy case": "exception",
+"payment": "payment",
+"periodic summary": "report",
+"permission": "consent",
+"price estimate": "valuation",
+"proof of identity": "identity",
+"qualifying status": "eligibility",
+"quality sample": "sample",
+"remittance": "payment",
+"request form": "application",
+"risk rating": "risk",
+"risk score": "risk",
+"service cost": "fee",
+"service issue": "complaint",
+"shift summary": "handover",
+"signed authority": "consent",
+"spot check batch": "sample",
+"statement of charges": "invoice",
+"stock level": "stock",
+"submission": "application",
+"supply position": "stock",
+"system permissions": "access",
+"tax form": "tax",
+"tax return": "tax",
+"terms document": "contract",
+"time slot": "appointment",
+"transfer memo": "handover",
+"valuation": "valuation"
+},
+"sensitive": [
+"complaint",
+"consent",
+"exception"
+]
+}
+}

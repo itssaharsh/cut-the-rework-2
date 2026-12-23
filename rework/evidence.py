@@ -1,0 +1,55 @@
+"""One row per real step: what the checklists, logs, notes and rules together say about it. Job 1 is read straight off this table."""
+import re
+from collections import Counter, defaultdict
+from .reader import Reader
+
+
+class Step: 
+    def __init__(self, key): self.key = key; self.src = []; self.logs = []; self.stuck = self.complaint = 0; self.control = self.reserved = False; self.exception = set(); self.instr = Counter(); self.habit = set()
+
+
+class Evidence:
+    def __init__(self, co, model):
+        self.co = co; self.rd = Reader(co, model); lex = self.rd.lex; self.vocab = model["vocab"]; self.facts = [(n, self.rd.facts(n)) for n in co.notes]
+        logs = defaultdict(list)
+        for x in co.logs: x["step"] = lex.step(x["label"]); logs[(x["entity"], x["pid"], x["step"])].append(x)
+        self.rows, self.steps = {}, {}; prev = {}
+        unlisted = {(f["pid"], f["step"]) for _, f in self.facts if f["kind"] == "unwritten"}  # the logs of such a step belong to the note, so a checklist line with its name is a dead copy
+        for r in sorted(co.checks, key=lambda r: (r["pid"], r["entity"], r["order"])):
+            c = lex.step(r["name"]); L = logs.get((r["entity"], r["pid"], c), [])
+            if not sum(x["runs"] for x in L) or (r["pid"], c) in unlisted: continue
+            self.add(r["src"], r["pid"], r["entity"], c, L, r["stated_owner"], prev, self.kind(r["instruction"]))
+        for n, f in self.facts:
+            if f["kind"] == "unwritten" and None not in f["step"]:
+                L = [x for x in co.logs if x["pid"] == f["pid"] and x["step"] == f["step"]]
+                self.add(n["nid"], f["pid"], n["entity"], f["step"], [x for x in L if x["entity"] == n["entity"]] or L, f["role"], None, None)
+        self.rules = [(r, self.rd.facts(r)) for r in co.rules]; self.sla, self.policy = {}, {}
+        for r, f in self.rules:
+            if f["kind"] == "sla": self.sla[f["obj"]] = f["hours"]
+            elif f["kind"] == "policy": self.policy[(f["dept"], f["family"])] = f["role"]
+            elif (f["pid"], f["step"]) in self.steps: setattr(self.steps[(f["pid"], f["step"])], f["kind"], True)
+        for n, f in self.facts:
+            s = self.steps.get((f["pid"], f["step"]))
+            if not s: continue
+            if f["kind"] in ("stuck", "complaint"): setattr(s, f["kind"], getattr(s, f["kind"]) + 1)
+            elif f["kind"] in ("exception", "habit"): getattr(s, f["kind"]).add(f["entity"])
+
+    def kind(self, instruction):
+        if not hasattr(self, "_k"): self._k = {}
+        m = self.rd.mask(instruction)
+        if m not in self._k: self._k[m] = self.rd.ask("instruction", m)
+        return self._k[m]
+
+    def add(self, src, pid, entity, c, L, stated, prev, instr):
+        co = self.co; s = self.steps.setdefault((pid, c), Step((pid, c))); live = [x for x in L if x["runs"]]
+        top = max(live, key=lambda x: (not x["manual"], x["runs"])) if live else None
+        own = (top and top["perf"]) or stated; tags = []
+        if top and top["appr"]: tags.append("approval")
+        if len({x["sys"] for x in live}) > 1: tags.append("rekey")
+        if prev is not None:
+            k = (pid, entity)
+            if k in prev and co.roles[prev[k]]["dept"] != co.roles[own]["dept"]: tags.append("handoff")
+            prev[k] = own
+        self.rows[src] = {"src": src, "process": pid, "group": f"{pid}|{c[0]}|{c[1]}", "owner": own, "reviewer": top["appr"] if top else None, "system": top["sys"] if top else "PAPER", "tags": sorted(tags)}
+        s.src.append(src); s.logs += [x for x in live if x not in s.logs]
+        if instr: s.instr[instr] += 1
