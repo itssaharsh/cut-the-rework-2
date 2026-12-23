@@ -44,8 +44,8 @@
 {"did": "DR044", "verdict": "approve", "corrected": null}
 {"did": "DR045", "verdict": "approve", "corrected": null}
 {"did": "DR046", "verdict": "send_back", "corrected": false}
-{"did": "DR047", "verdict": "approve", "corrected": null}
-{"did": "DR048", "verdict": "send_back", "corrected": false}
+{"did": "DR047", "verdict": "send_back", "corrected": true}
+{"did": "DR048", "verdict": "approve", "corrected": null}
 {"did": "DR049", "verdict": "approve", "corrected": null}
 {"did": "DR050", "verdict": "approve", "corrected": null}
 {"did": "DR051", "verdict": "send_back", "corrected": false}
@@ -110,8 +110,8 @@
 {"did": "DR110", "verdict": "approve", "corrected": null}
 {"did": "DR111", "verdict": "approve", "corrected": null}
 {"did": "DR112", "verdict": "approve", "corrected": null}
-{"did": "DR113", "verdict": "approve", "corrected": null}
-{"did": "DR114", "verdict": "send_back", "corrected": 0}
+{"did": "DR113", "verdict": "send_back", "corrected": "augment"}
+{"did": "DR114", "verdict": "approve", "corrected": null}
 {"did": "DR115", "verdict": "approve", "corrected": null}
 {"did": "DR116", "verdict": "send_back", "corrected": "automate"}
 {"did": "DR117", "verdict": "approve", "corrected": null}

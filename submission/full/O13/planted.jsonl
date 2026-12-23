@@ -43,11 +43,11 @@
 {"did": "DR043", "verdict": "approve", "corrected": null}
 {"did": "DR044", "verdict": "send_back", "corrected": "PR07-E1-05"}
 {"did": "DR045", "verdict": "send_back", "corrected": false}
-{"did": "DR046", "verdict": "approve", "corrected": null}
+{"did": "DR046", "verdict": "send_back", "corrected": false}
 {"did": "DR047", "verdict": "approve", "corrected": null}
 {"did": "DR048", "verdict": "send_back", "corrected": true}
 {"did": "DR049", "verdict": "send_back", "corrected": true}
-{"did": "DR050", "verdict": "send_back", "corrected": false}
+{"did": "DR050", "verdict": "approve", "corrected": null}
 {"did": "DR051", "verdict": "send_back", "corrected": false}
 {"did": "DR052", "verdict": "send_back", "corrected": false}
 {"did": "DR053", "verdict": "approve", "corrected": null}

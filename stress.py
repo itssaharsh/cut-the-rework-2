@@ -1,44 +1,118 @@
-"""Held-out test: whole companies, words and phrasings kept out of training, harder than dev.
-python stress.py --kit <kit>/round-2 [--words .67] [--phrases .5] [--seeds 3]
-Trains on companies T01 to T07, scores on T08 to T14 and dev. Each seed hides a different share of the action and object words and of the sentence patterns."""
-import argparse, json, multiprocessing, os, random, statistics, sys, tempfile
+"""Held-out tests, harder than the practice set.
+
+python stress.py --kit <kit>/round-2 [--words .67] [--new] [--sentences WORK|SEALED] [--seeds 3]
+    Learns from companies T01 to T07, scores on T08 to T14 and the practice companies. Each seed hides a different share of the known words.
+python stress.py --kit <kit>/round-2 --industries [--words 0]
+    Seven rounds. Each keeps one industry out of training, with every word only that industry uses, and scores on its companies."""
+import argparse
+import json
+import multiprocessing
+import os
+import random
+import statistics
+import sys
+import tempfile
+from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from rework.reader import gerunds
+
+import phrases
+import train
 from rename import rename
-import phrases, train
+from rework.reader import gerunds
+
+POINTS = {**{str(j): 9 for j in range(1, 8)}, "8": 17, "planted": 10}
 
 
-def hide(vocab, share, rng):
+def hide(vocab, gone):
     """Drop whole words: a phrase and its -ing form go together."""
-    v = json.loads(json.dumps(vocab)); ing = {g for a in v["act"] for g in gerunds(a)}
+    v = json.loads(json.dumps(vocab))
+    ing = {g for a in v["act"] for g in gerunds(a)}
     for a in sorted(x for x in v["act"] if x not in ing):
-        if rng.random() < share: [v["act"].pop(x, None) for x in {a} | gerunds(a)]
+        if gone({a} | gerunds(a)):
+            for x in {a} | gerunds(a):
+                v["act"].pop(x, None)
     for o in sorted(v["obj"]):
-        if rng.random() < share: v["obj"].pop(o)
+        if gone({o}):
+            v["obj"].pop(o)
     return v
 
 
+def text_of(company):
+    out = []
+    for folder, _, names in os.walk(company):
+        if not folder.endswith("truth"):
+            for n in names:
+                with open(f"{folder}/{n}") as f:
+                    out.append(f.read().lower())
+    return "\n".join(out)
+
+
 def one(job):
-    kit, new, sentences, seed, src, name = job; sys.path.insert(0, kit); from ctr2 import score; import run
-    m = json.load(open(src)); out = f"{os.path.dirname(src)}/{seed}/{name}"; data = f"{kit}/data/{name}"
-    if new: data = f"{out}/data"; rename(f"{kit}/data/{name}", data, json.load(open(f"{os.path.dirname(src)}/labels.json")), seed, sentences=getattr(phrases, sentences) if sentences else None)
-    run.solve(data, out, m); r = score.score_company(data, out)
-    return seed, r["scores"], r["detail"]
+    kit, new, sentences, tag, src, name = job
+    sys.path.insert(0, kit)
+    from ctr2 import score
+    import run
+    with open(src) as f:
+        model = json.load(f)
+    out, data = f"{os.path.dirname(src)}/{tag}/{name}", f"{kit}/data/{name}"
+    if new:
+        data = f"{out}/data"
+        full = {**model, "vocab": json.load(open(f"{kit}/baselines/train_vocab.json"))}
+        rename(f"{kit}/data/{name}", data, full, tag, sentences=getattr(phrases, sentences) if sentences else None)
+    run.solve(data, out, model)
+    result = score.score_company(data, out)
+    return tag, result["scores"], result["detail"]
+
+
+def plan(a, kit, tmp):
+    """The companies to score, each with the file of what was learned without it."""
+    full = json.load(open(f"{kit}/baselines/train_vocab.json"))
+    names = [f"train/T{i:02d}" for i in range(1, 15)] + [f"dev/D{i:02d}" for i in range(1, 5)]
+    jobs = []
+    if a.industries:
+        groups = defaultdict(list)
+        for n in names:
+            groups[json.load(open(f"{kit}/data/{n}/company.json"))["industry"]].append(n)
+        folds = [(x, [n for n in names[:14] if n not in groups[x]], groups[x]) for x in sorted(groups)]
+    else:
+        folds = [(s, names[:7], names[7:]) for s in range(a.seeds)]
+    for tag, known, test in folds:
+        rng = random.Random(str(tag) if a.industries else tag)
+        seen = "\n".join(text_of(f"{kit}/data/{n}") for n in known) if a.industries else None
+        vocab = hide(full, lambda words: (seen is not None and not any(w in seen for w in words)) or rng.random() < a.words)
+        print(tag, "words known:", len(vocab["act"]) + len(vocab["obj"]), "of", len(full["act"]) + len(full["obj"]))
+        with open(f"{tmp}/{tag}.json", "w") as f:
+            json.dump(train.fit(kit, [f"{kit}/data/{n}" for n in known], vocab), f)
+        jobs += [(kit, a.new, a.sentences, tag, f"{tmp}/{tag}.json", n) for n in test]
+    return jobs
+
+
+def total(rows):
+    scores = {j: statistics.mean(r[1][j] for r in rows) for j in POINTS}
+    return sum(POINTS[j] * scores[j] / 100 for j in POINTS), {j: round(x, 1) for j, x in scores.items()}
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--kit", required=True); ap.add_argument("--words", type=float, default=.67); ap.add_argument("--phrases", type=float, default=.5); ap.add_argument("--seeds", type=int, default=3); ap.add_argument("--detail", default=""); ap.add_argument("--new", action="store_true", help="also rewrite each test company in made-up words, new name layouts and opaque field names")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kit", required=True)
+    ap.add_argument("--words", type=float, default=.67, help="share of the known words to hide")
+    ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--detail", default="", help="jobs to break down, such as 3,4")
+    ap.add_argument("--new", action="store_true", help="rewrite each test company in made-up words, new name layouts and opaque field names")
     ap.add_argument("--sentences", choices=["WORK", "SEALED"], help="with --new: say every fact in new sentences from phrases.py")
-    a = ap.parse_args(); kit = os.path.abspath(os.path.expanduser(a.kit)); tr = [f"T{i:02d}" for i in range(1, 8)]; te = [f"train/T{i:02d}" for i in range(8, 15)] + [f"dev/D{i:02d}" for i in range(1, 5)]; W = {**{str(j): 9 for j in range(1, 8)}, "8": 17, "planted": 10}
+    ap.add_argument("--industries", action="store_true", help="keep one industry at a time out of training")
+    a = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        jobs = []; full = json.load(open(f"{kit}/baselines/train_vocab.json")); json.dump(train.fit(kit, [f"{kit}/data/train/T{i:02d}" for i in range(1, 15)]), open(f"{tmp}/labels.json", "w"))
-        for s in range(a.seeds):
-            rng = random.Random(s); v = hide(full, a.words, rng); m = train.fit(kit, [f"{kit}/data/train/{t}" for t in tr], full, lambda p: rng.random() >= a.phrases); m["vocab"] = v
-            json.dump(m, open(f"{tmp}/{s}.json", "w")); jobs += [(kit, a.new, a.sentences, s, f"{tmp}/{s}.json", c) for c in te]
-        with ProcessPoolExecutor(mp_context=multiprocessing.get_context("spawn")) as ex: res = list(ex.map(one, jobs))
-    tot = []
-    for s in range(a.seeds):
-        sc = {j: statistics.mean(r[1][j] for r in res if r[0] == s) for j in W}; tot.append(sum(W[j] * sc[j] / 100 for j in W)); print(f"seed {s}", round(tot[-1], 2), {j: round(x, 1) for j, x in sc.items()})
-    print(f"words hidden {a.words}, phrasings hidden {a.phrases}{', all words and layouts new' if a.new else ''}{', new sentences ' + a.sentences if a.sentences else ''}: mean {statistics.mean(tot):.2f} of 90")
+        jobs = plan(a, os.path.abspath(os.path.expanduser(a.kit)), tmp)
+        with ProcessPoolExecutor(mp_context=multiprocessing.get_context("spawn")) as pool:
+            res = list(pool.map(one, jobs))
+    groups = defaultdict(list)
+    for r in res:
+        groups[r[0]].append(r)
+    for tag, rows in groups.items():
+        print(tag, len(rows), "companies", round(total(rows)[0], 2), total(rows)[1])
+    mean = total(res)[0] if a.industries else statistics.mean(total(rows)[0] for rows in groups.values())
+    print(f"words hidden {a.words}, new words and layouts {a.new}, new sentences {a.sentences}, industries held out {a.industries}: mean {mean:.2f} of 90")
     for j in filter(None, a.detail.split(",")):
-        ks = {k for r in res for k, v in r[2][j].items() if isinstance(v, (int, float))}; print(j, {k: round(statistics.mean(r[2][j][k] for r in res if isinstance(r[2][j].get(k), (int, float))), 3) for k in sorted(ks)})
+        keys = sorted({k for r in res for k, v in r[2][j].items() if isinstance(v, (int, float))})
+        print(j, {k: round(statistics.mean(r[2][j][k] for r in res if isinstance(r[2][j].get(k), (int, float))), 3) for k in keys})

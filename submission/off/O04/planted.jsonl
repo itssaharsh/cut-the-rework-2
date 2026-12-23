@@ -47,7 +47,7 @@
 {"did": "DR047", "verdict": "approve", "corrected": null}
 {"did": "DR048", "verdict": "approve", "corrected": null}
 {"did": "DR049", "verdict": "send_back", "corrected": true}
-{"did": "DR050", "verdict": "send_back", "corrected": true}
+{"did": "DR050", "verdict": "approve", "corrected": null}
 {"did": "DR051", "verdict": "approve", "corrected": null}
 {"did": "DR052", "verdict": "send_back", "corrected": 2}
 {"did": "DR053", "verdict": "approve", "corrected": null}
@@ -79,7 +79,7 @@
 {"did": "DR079", "verdict": "send_back", "corrected": "D1-R5"}
 {"did": "DR080", "verdict": "approve", "corrected": null}
 {"did": "DR081", "verdict": "approve", "corrected": null}
-{"did": "DR082", "verdict": "approve", "corrected": null}
+{"did": "DR082", "verdict": "send_back", "corrected": "any"}
 {"did": "DR083", "verdict": "approve", "corrected": null}
 {"did": "DR084", "verdict": "send_back", "corrected": "augment"}
 {"did": "DR085", "verdict": "send_back", "corrected": 1}
@@ -96,11 +96,11 @@
 {"did": "DR096", "verdict": "approve", "corrected": null}
 {"did": "DR097", "verdict": "approve", "corrected": null}
 {"did": "DR098", "verdict": "approve", "corrected": null}
-{"did": "DR099", "verdict": "send_back", "corrected": "automate"}
-{"did": "DR100", "verdict": "send_back", "corrected": 2}
+{"did": "DR099", "verdict": "approve", "corrected": null}
+{"did": "DR100", "verdict": "send_back", "corrected": 1}
 {"did": "DR101", "verdict": "send_back", "corrected": "A07"}
-{"did": "DR102", "verdict": "send_back", "corrected": "augment"}
-{"did": "DR103", "verdict": "send_back", "corrected": "observed"}
+{"did": "DR102", "verdict": "send_back", "corrected": "automate"}
+{"did": "DR103", "verdict": "approve", "corrected": null}
 {"did": "DR104", "verdict": "approve", "corrected": null}
 {"did": "DR105", "verdict": "send_back", "corrected": "humanize"}
 {"did": "DR106", "verdict": "send_back", "corrected": "D4-R5"}
@@ -147,7 +147,7 @@
 {"did": "DR147", "verdict": "send_back", "corrected": "augment"}
 {"did": "DR148", "verdict": "approve", "corrected": null}
 {"did": "DR149", "verdict": "send_back", "corrected": "A08"}
-{"did": "DR150", "verdict": "send_back", "corrected": "augment"}
+{"did": "DR150", "verdict": "send_back", "corrected": "automate"}
 {"did": "DR151", "verdict": "send_back", "corrected": "D3-R5"}
 {"did": "DR152", "verdict": "send_back", "corrected": "A08"}
 {"did": "DR153", "verdict": "send_back", "corrected": "humanize"}
@@ -166,5 +166,5 @@
 {"did": "DR166", "verdict": "approve", "corrected": null}
 {"did": "DR167", "verdict": "approve", "corrected": null}
 {"did": "DR168", "verdict": "send_back", "corrected": "certified"}
-{"did": "DR169", "verdict": "send_back", "corrected": "automate"}
-{"did": "DR170", "verdict": "send_back", "corrected": 3}
+{"did": "DR169", "verdict": "send_back", "corrected": "augment"}
+{"did": "DR170", "verdict": "send_back", "corrected": 1}

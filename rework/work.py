@@ -72,7 +72,7 @@ class Work:
                              ("deadline_risk", s.wait >= 24 or (P["deadline"] and (s.level or 0) >= 800))) if on]
         return {"performer": "AGENT" if mode == "automate" else s.owner, "reviewer": rev or "NONE", "escalation": self.head[s.dept],
                 "autonomy": 0 if mode == "humanize" else 1 if mode == "augment" else 2 if P["conservative"] or s.amount or s.approver or s.control else 3, "triggers": sorted(t),
-                "limit": self.ev.sla.get(s.obj, 24) if s.approver else 0, "skill": s.family, "level": min(5, 2 + ((s.err or 0) > .15) + (s.reading == "judge") + s.reserved),
+                "limit": self.ev.sla.get(s.obj, 24) if s.approver else 0, "skill": s.family, "level": min(5, 2 + (guarded if s.err is None else s.err > .15) + (s.reading == "judge") + s.reserved),
                 "evidence": "certified" if guarded or (s.reading == "judge" and P["evidence_strict"]) else "observed" if s.reading == "judge" else "any"}
 
     def above(self, role):
@@ -125,12 +125,13 @@ class Work:
 
     # Job 2
     def rank_parts(self, s):
-        top = max((x.miss + x.variants - 1 for x in self.ev.steps.values()), default=1) or 1; W = [0, 1, 4, 12, 30, 60]
-        return [LEVELS.index(s.level) / 4 if s.level else .45, (s.err if s.err is not None else .15) / .3, min(3, [0, 1, 2, 2, 3][min(4, s.complaint)]) / 3, float(s.rekey), (s.miss + s.variants - 1) / top,
+        W = [0, 1, 4, 12, 30, 60]
+        return [LEVELS.index(s.level) / 4 if s.level else .45, (s.err if s.err is not None else .15) / .3, min(3, [0, 1, 2, 2, 3][min(4, s.complaint)]) / 3, float(s.rekey), (s.miss + s.variants - 1) / self.most,
                 W.index(min(W, key=lambda q: abs(q - s.wait))) / 5, (s.amend if s.amend is not None else .2) / .4, min(3, s.stuck) / 3]
 
     def sponsors(self):
-        """Pick the weight profile for each department that best reproduces last year's approved scores."""
+        """The weight profile of each department, and the most variation any step has, that best reproduce last year's approved scores."""
+        self.most = max((x.miss + x.variants - 1 for x in self.ev.steps.values()), default=1) or 1
         co = self.co; past = {r["src"]: r["score"] for r in co.approved[2]}; prof = self.m["sponsor"]; even = [sum(w[i] for w in prof.values()) / len(prof) for i in range(8)]; self.W = {}
         rows = defaultdict(list)
         for s in self.ev.steps.values():
@@ -141,10 +142,14 @@ class Work:
             if c["job"] == 2 and isinstance(c["key"], list) and all(k in self.step_of for k in c["key"]):
                 hot = c["value"] if c["verdict"] == "approve" else c.get("corrected"); a = self.step_of[hot]; b = self.step_of[next(k for k in c["key"] if k != hot)]
                 if co.procs[a.pid]["dept"] == co.procs[b.pid]["dept"]: pairs[co.procs[a.pid]["dept"]].append((self.rank_parts(a), self.rank_parts(b)))
+        dot = lambda w, x: sum(a * b for a, b in zip(w, x)); miss = lambda w, d, m: sum(abs(dot(w, x[:4] + [x[4] * self.most / m] + x[5:]) - y) for x, y in rows[d])
+        if rows:
+            most = min(range(self.most, self.most + 4), key=lambda m: sum(min(miss(w, d, m) for w in prof.values()) for d in rows))
+            rows = {d: [(x[:4] + [x[4] * self.most / most] + x[5:], y) for x, y in v] for d, v in rows.items()}; self.most = most
+        rows = defaultdict(list, rows)
         given = (co.given["2m"] or {}).get("weights", {}) if co.given["2m"] else {}
         for d in co.depts:
             if d in given: self.W[d] = given[d]; continue
-            dot = lambda w, x: sum(a * b for a, b in zip(w, x))
             if rows[d]: self.W[d] = min(prof.values(), key=lambda w: sum(abs(dot(w, x) - y) for x, y in rows[d]))
             elif pairs[d]: self.W[d] = max(prof.values(), key=lambda w: sum(dot(w, a) > dot(w, b) for a, b in pairs[d]))
             else: self.W[d] = even

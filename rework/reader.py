@@ -128,7 +128,7 @@ CITE = re.compile(r"\b(?:[A-Z][A-Za-z]+ )+\d+\.\d+")
 
 class Reader:
     def __init__(self, co, model):
-        self.co, self.lex, self.ask = co, Lexicon(co, model["vocab"]), Choices(model["heads"])
+        self.co, self.lex, self.ask = co, Lexicon(co, model["vocab"]), Choices()
         self.fam = {w: f for f, w in model["vocab"]["fam_word"].items()}; self.famrx = re.compile("|".join(sorted(self.fam, key=len, reverse=True)))
         self.dn = {d["name"]: d["id"] for d in co.c["depts"]}; seen = defaultdict(set)
         for n in co.notes:  # a sentence that names nothing and turns up in several kinds of note is small talk
