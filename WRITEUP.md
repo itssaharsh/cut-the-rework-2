@@ -6,7 +6,7 @@ A sentence model takes two sentences and says how far the first supports the sec
 
 | | full | off | untrained | your plain code |
 |---|---|---|---|---|
-| 4 practice companies | **87.1** | 71.6 | running | 47.0 |
+| 4 practice companies | **87.1** | 71.6 | 14.3 | 47.0 |
 | Hard test, 11 companies, 3 runs | **85.6** | | | 21.2 |
 | One industry kept out at a time, 18 companies | **85.7** | | | 21.6 |
 
@@ -25,7 +25,7 @@ In every dependency memo, 99 of 99 in training and 31 of 31 in practice, the pro
 ## Before you trust it
 
 - Code decides everything except those four readings, in a fixed order. The model does not choose when tools run (`run.json`).
-- `untrained/` picks every field from a list of statements (`bare.py`), because this model cannot follow an instruction. It leaves upskilling and monthly changes empty.
+- `untrained/` picks every field from a list of statements (`bare.py`), because this model cannot follow an instruction. It leaves upskilling and monthly changes empty, and scores below your plain code.
 - `runs/` agree because nothing is random (the plan search has a fixed seed). `card_off/` equals `full/`: we never read the card.
 - Not in the files: the sponsor's weights in 20 of 113 departments. Not checked: speed on an L4; energy and education.
 - An AI coding agent wrote most of the code. No hosted model's output became labels or answers. No code is copied. Ideas: Mukesh (`mukeshkbj/cut-the-rework-round-a-team5`), one meaning per sentence pattern, and a company explains its own words; Filippo Gombac (`filobayesian/cut-the-rework-second-shift`), replaying past approvals to tell the approvers apart.
