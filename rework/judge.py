@@ -12,9 +12,9 @@ def verdicts(w, st, P, most, matter):
             s = w.step_of.get(k)
             if s: r = {3: w.j3, 4: w.j4, 5: w.j5}[j].get(s.key) or w.slot(s, w.P, w.j4[s.key]); mine = r.get(f, v)
         elif j == 6:
-            q = co.requests[k]; team = st.fill(q, st.kind[q["dept"]])["performers"]; bad = [g for g in (st.gate(co.people[p], q) if co.people[p]["dept"] in q["pool"] else "skill" for p in v) if g]
+            q = co.requests[k]; bad = [g for g in (st.gate(co.people[p], q) if co.people[p]["dept"] in q["pool"] else "skill" for p in v) if g]
             if bad: mine, reason = None, bad[0]
-            elif sorted(team) != sorted(v): mine, reason = None, "better_fit"
+            elif not any(p >= .05 and st.pick(q, kind)["performers"] == sorted(v) for kind, p in st.kind[q["dept"]].items()): mine, reason = None, "better_fit"
         elif j == 7: mine = can_pilot(P, k) if f == "can_be_pilot" and k in P else v if f == "can_be_pilot" or v <= most else most
         elif j == 8: mine = matter.get(k, False)
         same = sorted(mine) == sorted(v) if isinstance(mine, list) and isinstance(v, list) else mine == v

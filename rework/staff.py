@@ -8,7 +8,7 @@ EV = {"self": 0, "observed": 1, "certified": 2}; NEED = {"any": 0, "observed": 1
 
 class People:
     """What the notes say about each person, on top of the record."""
-    weights = {"pm": (25, 45, 8, 15), "wfm": (25, 25, 8, 15), "hr": (25, 25, 20, 15), "tech": (45, 25, 8, 15)}  # evidence, task fit, development, team fit
+    weights = {"pm": (25, 45, 9, 15, 20), "wfm": (25, 25, 9, 15, 40), "hr": (25, 25, 21, 15, 20), "tech": (45, 25, 9, 15, 20)}  # evidence, task fit, development, team fit, true capacity
 
     def __init__(self, ev):
         co = self.co = ev.co; self.true, self.no, self.gone, self.waive = {}, defaultdict(set), {}, set()
@@ -37,36 +37,75 @@ class People:
 
     def able(self, q): return [p for p in self.co.people.values() if p["dept"] in q["pool"] and self.gate(p, q) is None]
 
-    def fill(self, q, kind):
-        """A team, its reviewer, the two flags and the training plan."""
-        co = self.co; able = self.able(q); B = {p["id"]: self.base(p, q, kind) for p in able}; team = []; f = q["family"]; best = lambda c, s: max(c, key=lambda p: (s(p), p["id"]))
-        while len(team) < min(q["n"], len(able)): team.append(best([p for p in able if p not in team], lambda p: B[p["id"]] + self.blend(p, team, kind)))
-        rev = None
-        if q["need_reviewer"]:  # a reviewer needs a higher level, no lower grade and a third of the hours
-            light = {**q, "hours": .3 * q["hours"]}; top = max([p["grade"] for p in team] or [0])
-            c = [p for p in co.people.values() if p["dept"] in q["pool"] and p not in team and self.gate(p, light) is None and p["skills"][f]["level"] > q["level"] and p["grade"] >= top]
-            if c: rev = best(c, lambda p: self.base(p, q, kind) + self.blend(p, team, kind) + 20 * min(1, self.true.get(p["id"], p["free_hours"]) / q["hours"]))
-        low = lambda p: p["skills"].get(q["preferred_skill"], {"level": 0})["level"]
-        return {"rid": q["rid"], "performers": sorted(p["id"] for p in team), "reviewer": rev and rev["id"], "escalate": len(team) < q["n"] or bool(q["need_reviewer"] and not rev) or any((p["id"], q["rid"]) in self.waive for p in team),
-                "consult": self.consults(kind) and len({p["entity"] for p in team + [rev] if p}) > 1, "upskill": [{"person": p["id"], "skill": q["preferred_skill"], "weeks": 4 * (2 - low(p))} for p in team if low(p) < 2]}
+    def fill(self, q, chance):
+        """The answer most likely to be approved, given how likely each kind of approver is."""
+        able = self.able(q)
+        likely = [k for k in chance if chance[k] >= .05]
+        answers = {k: self.pick(q, k, able) for k in likely}
+        people = {k: set(a["performers"]) | {a["reviewer"]} for k, a in answers.items()}
+        agree = lambda a, b: 2 * (people[a] == people[b] and answers[a]["reviewer"] == answers[b]["reviewer"]) + len(people[a] & people[b]) / len(people[a] | people[b])
+        best = answers[max(likely, key=lambda a: sum(chance[b] * agree(a, b) for b in likely))]
+        entities = {self.co.people[i]["entity"] for i in best["performers"] + [best["reviewer"]] if i}
+        return {**best, "consult": chance.get("hr", 0) > .5 and len(entities) > 1}
+
+    def pick(self, q, kind, able=None):
+        """The team, its reviewer, the escalation flag and the training plan this kind of approver would choose."""
+        able = self.able(q) if able is None else able
+        fixed = {p["id"]: self.base(p, q, kind) for p in able}
+        team = []
+        while len(team) < min(q["n"], len(able)):
+            team.append(max((p for p in able if p not in team), key=lambda p: (fixed[p["id"]] + self.blend(p, team, kind), p["id"])))
+        reviewer = self.reviewer(q, kind, team) if q["need_reviewer"] else None
+        short = len(team) < q["n"] or (q["need_reviewer"] and not reviewer) or any((p["id"], q["rid"]) in self.waive for p in team)
+        level = lambda p: p["skills"].get(q["preferred_skill"], {"level": 0})["level"]
+        upskill = [{"person": p["id"], "skill": q["preferred_skill"], "weeks": 4 * (2 - level(p))} for p in team if level(p) < 2]
+        return {"rid": q["rid"], "performers": sorted(p["id"] for p in team), "reviewer": reviewer, "escalate": bool(short), "upskill": upskill}
+
+    def reviewer(self, q, kind, team):
+        """A reviewer needs a higher level that someone has seen, no lower grade and a third of the hours."""
+        light = {**q, "hours": .3 * q["hours"]}
+        grade = max([p["grade"] for p in team] or [0])
+        fits = []
+        for p in self.co.people.values():
+            if p["dept"] in q["pool"] and p not in team and p["grade"] >= grade and self.gate(p, light) is None:
+                skill = p["skills"][q["family"]]
+                if skill["level"] > q["level"] and skill["evidence"] != "self":
+                    fits.append(p)
+        spare = lambda p: self.weights[kind][4] * min(1, self.true.get(p["id"], p["free_hours"]) / q["hours"])
+        return max(fits, key=lambda p: self.base(p, q, kind) + self.blend(p, team, kind) + spare(p))["id"] if fits else None
 
     def learn(self):
-        """Which kind of approver each department has: the one whose ranking best explains that department's past teams."""
-        co = self.co; past = {r["rid"]: r for r in co.approved[6]}; votes = defaultdict(lambda: defaultdict(float)); self.kind = {}; self.weights = dict(People.weights)
+        """How likely each kind of approver is in each department. A kind that would not have chosen an approved team is all but ruled out."""
+        co = self.co
+        past = {r["rid"]: r for r in co.given[6] + co.approved[6]}
         for c in co.corrections:
             if c["job"] == 6 and c["key"] not in past:
-                v = c["value"] if c["verdict"] == "approve" else c.get("corrected")
-                if isinstance(v, list): past[c["key"]] = {"performers": v}
-        for r in co.given[6]: past.setdefault(r["rid"], r)
-        for rid, r in past.items():
-            q = co.requests.get(rid)
-            if not q or not r["performers"]: continue
-            for k in People.weights: g = self.fill(q, k); votes[q["dept"]][k] += len(set(g["performers"]) & set(r["performers"])) / len(r["performers"]) + ("consult" in r) * (g["consult"] == r["consult"])
-        for d in co.depts:  # approvers the past cannot tell apart are averaged
-            tied = [k for k in ("pm", "wfm", "hr", "tech") if votes[d][k] == max(votes[d].values(), default=0)]; self.weights[d] = tuple(sum(self.weights[k][i] for k in tied) / len(tied) for i in range(4))
-            self.kind[d] = tied[0] if len(tied) == 1 else d
+                team = c["value"] if c["verdict"] == "approve" else c.get("corrected")
+                if isinstance(team, list):
+                    past[c["key"]] = {"performers": team}
+        self.kind = {d: dict.fromkeys(self.weights, 1.0) for d in co.depts}
+        for rid, row in past.items():
+            if rid in co.requests and row["performers"]:
+                self.weigh(co.requests[rid], row)
+        for d in co.drafts:  # a draft that one of the four kinds would have chosen is a right one, so it counts too
+            if d["job"] == 6 and d["key"] not in past:
+                self.weigh(co.requests[d["key"]], {"performers": d["value"]})
+        for d, chance in self.kind.items():
+            total = sum(chance.values())
+            self.kind[d] = {k: v / total for k, v in chance.items()}
 
-    def consults(self, kind): return kind == "hr"
+    def weigh(self, q, row):
+        able = self.able(q)
+        same = {}
+        for k in self.weights:
+            mine = self.pick(q, k, able)
+            same[k] = mine["performers"] == sorted(row["performers"]) and ("reviewer" not in row or mine["reviewer"] == row["reviewer"])
+        if any(same.values()):
+            for k in same:
+                self.kind[q["dept"]][k] *= .98 if same[k] else .02
+        if "consult" in row and len({self.co.people[i]["entity"] for i in row["performers"] + [row["reviewer"]] if i}) > 1:
+            for k in same:
+                self.kind[q["dept"]][k] *= .98 if row["consult"] == (k == "hr") else .02
 
     def base(self, p, q, kind):
         """The part of the score that does not depend on the rest of the team."""

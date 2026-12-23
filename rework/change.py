@@ -40,7 +40,7 @@ class Changes:
             s = w.ev.steps.get((f["pid"], f["step"]))
             if s: s.reserved = True
         elif k == "surge": q = co.requests[f["rid"]]; co.requests[f["rid"]] = {**q, "n": next((n for n in f["nums"] if n != q["n"]), q["n"])}
-        elif k == "approver" and f["style"]: st.kind[f["dept"]] = f["style"]
+        elif k == "approver" and f["style"]: st.kind[f["dept"]] = {f["style"]: 1.0}
         elif k == "system":
             for s in w.ev.steps.values():
                 if s.sysid == f["old"]: s.sysid = f["new"]
