@@ -33,14 +33,14 @@
 {"did": "DR033", "verdict": "approve", "corrected": null}
 {"did": "DR034", "verdict": "approve", "corrected": null}
 {"did": "DR035", "verdict": "send_back", "corrected": "PR07-E2-07"}
-{"did": "DR036", "verdict": "send_back", "corrected": "PR06-E2-04"}
+{"did": "DR036", "verdict": "send_back", "corrected": "PR31-E2-04"}
 {"did": "DR037", "verdict": "send_back", "corrected": "PR30-E1-07"}
 {"did": "DR038", "verdict": "approve", "corrected": null}
-{"did": "DR039", "verdict": "send_back", "corrected": "PR06-E2-04"}
+{"did": "DR039", "verdict": "send_back", "corrected": "PR31-E2-04"}
 {"did": "DR040", "verdict": "approve", "corrected": null}
 {"did": "DR041", "verdict": "approve", "corrected": null}
 {"did": "DR042", "verdict": "approve", "corrected": null}
-{"did": "DR043", "verdict": "send_back", "corrected": "PR13-E1-05"}
+{"did": "DR043", "verdict": "send_back", "corrected": "PR24-E1-05"}
 {"did": "DR044", "verdict": "send_back", "corrected": "PR30-E1-08"}
 {"did": "DR045", "verdict": "send_back", "corrected": false}
 {"did": "DR046", "verdict": "approve", "corrected": null}
