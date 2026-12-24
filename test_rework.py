@@ -1,4 +1,5 @@
-"""python test_rework.py --kit <kit>/round-2: give every process of one practice company a new number and check that nothing changes in the answers."""
+"""python test_rework.py --kit <kit>/round-2 [--seeds 3]: shuffle the process numbers of all 18 training and practice companies and check that nothing else changes in the answers.
+Files that are sorted by process number are sorted again, so the order of the lines changes too."""
 
 import argparse
 import json
@@ -15,23 +16,21 @@ def files(folder):
     return sorted(os.path.join(d, f) for d, _, names in os.walk(folder) for f in names)
 
 
-def renumber(src, dst):
+def renumber(src, dst, seed):
     """Copy a company with its process numbers dealt out again. Returns new number -> old number."""
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("truth"))
     with open(f"{dst}/processes.jsonl") as f:
         old = [json.loads(line)["pid"] for line in f]
     new = old[:]
-    random.Random(1).shuffle(new)
+    random.Random(seed).shuffle(new)
     swap = dict(zip(old, new))
     for path in files(dst):
         with open(path) as f:
-            text = f.read()
+            lines = f.readlines()
+        in_order = lines == sorted(lines)
+        lines = [re.sub("|".join(rf"\b{re.escape(p)}\b" for p in old), lambda m: swap[m[0]], x) for x in lines]
         with open(path, "w") as f:
-            f.write(re.sub("|".join(rf"\b{re.escape(p)}\b" for p in old), lambda m: swap[m[0]], text))
-    with open(f"{dst}/processes.jsonl") as f:
-        lines = sorted(f)
-    with open(f"{dst}/processes.jsonl", "w") as f:
-        f.writelines(lines)
+            f.writelines(sorted(lines) if in_order else lines)
     return {b: a for a, b in swap.items()}
 
 
@@ -50,14 +49,22 @@ def answers(folder, back=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--kit", required=True)
-    source = f"{parser.parse_args().kit}/data/dev/D01"
+    parser.add_argument("--seeds", type=int, default=3)
+    a = parser.parse_args()
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "model.json")) as f:
         model = json.load(f)
-    with tempfile.TemporaryDirectory() as tmp:
-        back = renumber(source, f"{tmp}/in")
-        run.solve(source, f"{tmp}/a", model)
-        run.solve(f"{tmp}/in", f"{tmp}/b", model)
-        a, b = answers(f"{tmp}/a"), answers(f"{tmp}/b", back)
-    different = [name for name in a if a[name] != b.get(name)]
+    companies = [f"{a.kit}/data/{s}/{c}" for s in ("train", "dev") for c in sorted(os.listdir(f"{a.kit}/data/{s}"))]
+    different = []
+    for source in companies:
+        for arm in ("full", "off"):
+            with tempfile.TemporaryDirectory() as tmp:
+                run.solve(source, f"{tmp}/a", model, arm)
+                want = answers(f"{tmp}/a")
+                for seed in range(a.seeds):
+                    back = renumber(source, f"{tmp}/in{seed}", seed)
+                    run.solve(f"{tmp}/in{seed}", f"{tmp}/b{seed}", model, arm)
+                    got = answers(f"{tmp}/b{seed}", back)
+                    moved = [name for name in want.keys() | got.keys() if want.get(name) != got.get(name)]
+                    different += [(source[-3:], arm, seed, name) for name in moved]
     assert not different, different
-    print("same answers whatever the process numbers are")
+    print(f"{len(companies)} companies, {a.seeds} shuffles each: same answers whatever the process numbers are")

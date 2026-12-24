@@ -18,7 +18,7 @@
   "tools": [
     "word linker: finds which names mean the same step by lining up checklists and logs of the same company (rework/link.py)",
     "column finder: names the columns of a system log from their values (rework/company.py)",
-    "history counter: picks each unwritten preference that best reproduces the company's own approved work (rework/work.py, rework/staff.py)",
+    "approval scorer: a generic helper that scores each option against the company's own past approved work and keeps the one that reproduces most of it. Options: unwritten preferences and sponsor weights (rework/work.py), kinds of staffing approver (rework/staff.py), readings of a sentence the approver has settled before (rework/encoder.py)",
     "scheduler: searches start orders for the plan with its own copy of the written limits (rework/plan.py)",
     "change tracker: applies each month's records and sends only the rows whose answer moved (rework/change.py)"
   ],

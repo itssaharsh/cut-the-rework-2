@@ -173,7 +173,8 @@ class Lexicon:
         for r in co.approved[5] + co.given[5]:
             if r["src"] in name and r["reads"]:
                 dom[self.obj[name[r["src"]][1]]][r["reads"][0]] += 1
-        top = lambda c, k, d: c[k].most_common(1)[0][0] if c.get(k) else d
+        # a tie goes to the first name in the alphabet, never to the line that comes first in the file
+        top = lambda c, k, d: min(c[k], key=lambda x: (-c[k][x], x)) if c.get(k) else d
         self.family = {a: v["family"].get(a) or top(fam, a, "intake") for a in set(self.act.values())}
         self.domain = {o: v["domain"].get(o) or top(dom, o, "operational") for o in set(self.obj.values())}
         often = lambda o, t: n[o] and trig[o][t] > 0.5 * n[o]

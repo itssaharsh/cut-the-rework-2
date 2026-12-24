@@ -113,7 +113,8 @@ class Company:
         self.approved = {
             j: r(f"context/approver/approved_job{j}.jsonl") if approver and curve is None else [] for j in range(1, 7)
         }
-        self.corrections = (r("context/approver/corrections.jsonl") if approver else [])[:curve]
+        corrections = r("context/approver/corrections.jsonl") if approver else []
+        self.corrections = sorted(corrections, key=lambda c: c["seq"])[:curve]  # the file is not always in this order
         self.sponsor = r("context/approver/sponsor_history.jsonl") if approver else []
         self.roles = {x["id"]: x for x in self.c["roles"]}
         self.depts = {d["id"]: d for d in self.c["depts"]}

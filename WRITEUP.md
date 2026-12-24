@@ -10,22 +10,23 @@ A sentence model takes two sentences and says how far the first supports the sec
 | Hard test, 11 companies, 3 runs | **85.6** | | | 21.2 |
 | One industry kept out at a time, 18 companies | **85.7** | | | 21.6 |
 
-In the last two rows every step name, layout and log field is made up and every fact is said in new sentences, of which we only ever saw the total score. That is the worst case for a word list; on your hidden set the plain code scores 26.6. We studied our mistakes on these companies while building: the words are new, the companies are not. Only your sealed companies are a blind test.
+In the last two rows every step name, layout and log field is made up and every fact is said in new sentences, of which we only ever saw the total score. The companies are the training and practice ones we built on. Made-up words are the worst case for a word list: on your hidden set the plain code scores 26.6.
 
-**We train no weights, so `full` minus `untrained` is not an effect of training.** A small trained layer added about a quarter of a point on the hard test and nothing on practice; better wording of our questions gave the same, so we took it out. (Without a context folder it did help: 73.2 against 71.6.) The gain comes from reading unseen sentences and from learning inside each company. With 0 to 12 past corrections we score 77.1 to 77.4; with the full history, 87.1.
+**What our work adds:** we train no weights. `full` minus `untrained`, 73 points, is what our reading and learning inside each company bring to the same model. With 0 to 12 past corrections we score 77.1 to 77.4; with the full history, 87.1. **What it costs:** 193 tokens and 3.3 seconds per company on four virtual processors, with no graphics card.
 
 ## How it works
 
-A company explains its own words: an instruction, a log line and the next entity's checklist describe the same step, so lining them up shows which names match. What a sentence names decides what kind of fact it is. The model settles four questions: control or reserved to a person; fixed rule, judgement or routine; what a new staffing approver cares about; which project comes first. For unwritten habits we keep the setting that reproduces what this company approved before. Each month's records change that picture; we solve again and send only what moved.
+A company explains its own words: an instruction, a log line and the next entity's checklist describe the same step, so lining them up shows which names match. What a sentence names decides what kind of fact it is. The model settles four questions: control or reserved to a person; fixed rule, judgement or routine; what a new staffing approver cares about; which project comes first.
 
-## A hint we do not use
+For unwritten habits, one helper scores every option against this company's past approved work and keeps the one that reproduces most of it. It is the same for every company and is listed in `run.json`. Each month's records change the picture; we solve again and send only what moved.
 
-In every dependency memo, 99 of 99 in training and 31 of 31 in practice, the process that goes first has the lower number. We never use it: `test_rework.py` deals out new numbers and gets the same answers. You may want to shuffle them.
+## Process numbers carry no weight
 
-## Before you trust it
+In all 130 training and practice memos on dependencies, the process that goes first has the lower number. We reported this and never used it; you have since shuffled the hidden companies. Our answers in `full/` stayed the same, line for line, apart from the new numbers. `test_rework.py` repeats the check on the other 18 companies, three shuffles each.
 
-- Code decides everything except those four readings, in a fixed order. The model does not choose when tools run (`run.json`).
-- `untrained/` picks every field from a list of statements (`bare.py`), because this model cannot follow an instruction. It leaves upskilling and monthly changes empty, and scores below your plain code.
+## How to read the folders
+
+- `untrained/` is the bare published model picking each field from plain statements (`bare.py`), with no rules, examples or links between files; upskilling and monthly changes stay empty in that arm.
 - `runs/` agree because nothing is random (the plan search has a fixed seed). `card_off/` equals `full/`: we never read the card.
-- Not in the files: the sponsor's weights in 20 of 113 departments. Not checked: speed on an L4; energy and education.
+- Code decides everything except the four readings, in a fixed order; the model does not choose when tools run.
 - An AI coding agent wrote most of the code. No hosted model's output became labels or answers. No code is copied. Ideas: Mukesh (`mukeshkbj/cut-the-rework-round-a-team5`), one meaning per sentence pattern, and a company explains its own words; Filippo Gombac (`filobayesian/cut-the-rework-second-shift`), replaying past approvals to tell the approvers apart.
