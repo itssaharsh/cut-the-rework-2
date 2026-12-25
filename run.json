@@ -22,7 +22,15 @@
     "scheduler: searches start orders for the plan with its own copy of the written limits (rework/plan.py)",
     "change tracker: applies each month's records and sends only the rows whose answer moved (rework/change.py)"
   ],
-  "tools_note": "All tools are generic: no company, department or person is named in them. They run in a fixed order. The model does not choose when they run.",
+  "scaffold_sequence": [
+    "1. Read the company's files: the column finder names the log columns, the word linker finds which names mean the same step",
+    "2. Sort every sentence by what it names; the model reads the ones whose meaning is open and settles the questions in what_the_model_decides",
+    "3. The approval scorer replays the company's past approved work, learns its unwritten preferences and sponsor weights, and code answers jobs 1 to 5",
+    "4. The approval scorer learns the kind of each staffing approver, and code fills the teams (job 6)",
+    "5. The scheduler builds the plan (job 7)",
+    "6. The change tracker applies each month's records, runs the affected steps again and sends only the rows that moved (job 8)"
+  ],
+  "tools_note": "Scaffold: a fixed sequence of generic steps around the model, the same for every company. No company, department or person is named in it. The model does not call tools itself; the code calls the model for its four readings.",
   "process_numbers_used": false,
   "how_to_run": [
     "pip install -r requirements.txt",

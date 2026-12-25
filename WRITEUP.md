@@ -20,6 +20,8 @@ A company explains its own words: an instruction, a log line and the next entity
 
 For unwritten habits, one helper scores every option against this company's past approved work and keeps the one that reproduces most of it. It is the same for every company and is listed in `run.json`. Each month's records change the picture; we solve again and send only what moved.
 
+**The sequence**, the same for every company: (1) line up the files to find which names and columns match; (2) the model reads the open sentences; (3) the helper learns the unwritten habits, and code answers jobs 1 to 5; (4) it learns the staffing approvers, and code fills the teams; (5) the scheduler builds the plan; (6) each month's records go through the same steps. This is our scaffold: generic steps around the model, which calls no tools itself.
+
 ## Process numbers carry no weight
 
 In all 130 training and practice memos on dependencies, the process that goes first has the lower number. We reported this and never used it; you have since shuffled the hidden companies. Our answers in `full/` stayed the same, line for line, apart from the new numbers. `test_rework.py` repeats the check on the other 18 companies, three shuffles each.
@@ -28,5 +30,5 @@ In all 130 training and practice memos on dependencies, the process that goes fi
 
 - `untrained/` is the bare published model picking each field from plain statements (`bare.py`), with no rules, examples or links between files; upskilling and monthly changes stay empty in that arm.
 - `runs/` agree because nothing is random (the plan search has a fixed seed). `card_off/` equals `full/`: we never read the card.
-- Code decides everything except the four readings, in a fixed order; the model does not choose when tools run.
+- Code decides everything except the four readings.
 - An AI coding agent wrote most of the code. No hosted model's output became labels or answers. No code is copied. Ideas: Mukesh (`mukeshkbj/cut-the-rework-round-a-team5`), one meaning per sentence pattern, and a company explains its own words; Filippo Gombac (`filobayesian/cut-the-rework-second-shift`), replaying past approvals to tell the approvers apart.
