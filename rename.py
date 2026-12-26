@@ -1,5 +1,6 @@
 """Rewrite one training or dev company into words and name layouts nobody trained on: the harder half of the held-out test.
-Every action and object phrase gets a made-up replacement, checklist names and log labels get new layouts, and log fields get opaque names. Facts, ids and answers stay as they are."""
+Every action and object phrase gets a made-up replacement, checklist names and log labels get new layouts, log fields get opaque names, and a third of the dates are written as "9 Mar 2027".
+Facts, ids and answers stay as they are."""
 
 import json
 import os
@@ -8,7 +9,7 @@ import re
 import shutil
 from collections import Counter
 
-from rework.company import Company
+from rework.company import Company, pdate
 from rework.evidence import Evidence
 from rework.reader import CITE, gerunds
 
@@ -27,6 +28,30 @@ LABELS = ["{O} - {a}", "{A} {o}", "{O}, {a}", "{a} > {o}", "{A} this {o}", "{O} 
 
 def word(rng, n):
     return "".join(rng.choice("bdfgklmnprstvz") + rng.choice("aeiou") for _ in range(n)) + rng.choice("dklmnrt")
+
+
+def each(path, fn):
+    """Rewrite every row of a file."""
+    rows = [json.loads(x) for x in open(path) if x.strip()]
+    with open(path, "w") as f:
+        f.writelines(json.dumps(fn(r)) + "\n" for r in rows)
+
+
+def redate(company, seed):
+    """Write a third of the dates in a form no training or practice company has: 9 Mar 2027."""
+    rng = random.Random(f"dates{seed}")
+
+    def one(s):
+        if rng.random() >= 1 / 3:
+            return s
+        d = pdate(s, company)
+        return f"{d.day} {d:%b %Y}"
+
+    certified = lambda p: {**p, "certificates": {k: one(v) for k, v in p["certificates"].items()}}
+    each(f"{company}/people.jsonl", certified)
+    each(f"{company}/requests.jsonl", lambda q: {**q, "start": one(q["start"])})
+    for x in sorted(os.listdir(f"{company}/events")):
+        each(f"{company}/events/{x}", lambda e: certified(e) if e["type"] == "person" else e)
 
 
 def slots(ev, r, f):
@@ -177,17 +202,15 @@ def rename(src, dst, model, seed=0, formats=True, words=1.0, sentences=None):
 
     def shelf(r):
         x = item(ev, r) if sentences else None
-        return {**r, "text": again(r["text"], r["text"], *x)} if x else r
+        if not x:
+            said["kept context item"] += 1
+            return r
+        return {**r, "text": again(r["text"], r["text"], *x)}
 
     shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(src, dst)
     label = {}
-
-    def each(path, fn):
-        rows = [json.loads(x) for x in open(path) if x.strip()]
-        with open(path, "w") as f:
-            f.writelines(json.dumps(fn(r)) + "\n" for r in rows)
-
+    redate(dst, f"{seed}{os.path.basename(src)}")
     each(f"{dst}/checklists.jsonl", lambda r: {**rule(r), "name": name(r["name"], LINES)})
     for p in ["notes.jsonl", "rules.jsonl"] + [f"events/{x}" for x in os.listdir(f"{dst}/events")]:
         each(f"{dst}/{p}", note)
