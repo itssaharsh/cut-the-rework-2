@@ -2,7 +2,7 @@
 
 Saharsh, solo, all eight jobs. Points are out of 90, without cost.
 
-A sentence model takes two sentences and says how far the first supports the second; it writes nothing. Ours is small, open and used as published, for the sentences whose meaning is open. Plain code does the rest and learns each company's words and habits from its own approved work.
+A small open model, used as published, takes two sentences and says how far the first supports the second. It reads the sentences whose meaning is open. Plain code does the rest and learns each company's words and habits from its own approved work.
 
 | | full | off | untrained | your plain code |
 |---|---|---|---|---|
@@ -22,11 +22,11 @@ The last two rows are the training and practice companies we built on, rewritten
 
 What a sentence names decides what kind of fact it is. The model reads four open questions: control or reserved to a person; fixed rule, judgement or routine; what a new staffing approver cares about; which project comes first. Where the company's approver has already decided on the same sentence pattern, those decisions count next to the model's view and can outvote it.
 
-**The sequence**, the same for every company: (1) line up checklists, instructions and logs to find which names and columns match; (2) the model reads the open sentences; (3) a helper tries every unwritten habit on the company's past approved work and keeps the one that reproduces most of it, and code answers jobs 1 to 5; (4) it learns the staffing approvers, and code fills the teams; (5) the scheduler builds the plan; (6) each month's records go through the same steps, and only what moved is sent. This is our scaffold: generic steps around the model, which calls no tools itself.
+**The sequence**, the same for every company: (1) line up checklists, instructions and logs to find which names and columns match; (2) the model reads the open sentences; (3) a helper tries every unwritten habit on the company's past approved work and keeps the one that reproduces most of it, and code answers jobs 1 to 5; (4) it learns the staffing approvers, and code fills the teams; (5) the scheduler builds the plan; (6) each month's records go through the same steps, and only what moved is sent. This is our scaffold; the model calls no tools itself.
 
 ## How to read the folders
 
-- `untrained/` is the bare published model picking each field from plain statements (`bare.py`), with no rules, examples or links between files; upskilling and monthly changes stay empty there.
+- `untrained/` is the bare model picking each field from plain statements (`bare.py`): no rules, examples or links between files; upskilling and monthly changes stay empty.
 - `runs/` agree because nothing is random (the plan search has a fixed seed). `card_off/` equals `full/`: the card's general rules are built into the code.
 - Process numbers carry no weight. In all 130 known memos on dependencies the process that goes first has the lower number; we reported this and never used it. `test_rework.py` shuffles the numbers and the log columns of 18 companies, three times each: the answers stay the same.
 - Python 3.11 or later; every command is in `run.json`.
