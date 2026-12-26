@@ -3,7 +3,9 @@
 import argparse
 import json
 import os
+import sys
 import time
+import traceback
 
 from rework import change, judge, plan
 from rework.company import Company, wr
@@ -39,15 +41,22 @@ def solve(path, out, model, arm="full", curve=None):
     }
     ups, stops, matter = change.run(w, st, base)
     if 8 in co.jobs:
-        write_months(ev, ups, stops, out)
+        write_months(co, ev, ups, stops, out)
     judge.records(co.drafts, drafts, matter)
     wr(f"{out}/planted.jsonl", drafts)
+
+
+def legal_exceptions(co, ev):
+    """{source line: must its entity keep its own way by law}, as handed in or given for Job 3."""
+    entity = {r["src"]: r["entity"] for r in co.checks} | {n["nid"]: n["entity"] for n in co.notes}
+    given = {r["src"]: r["exception"] for r in co.given[3]}
+    return {x: given.get(x, entity[x] in s.exception) for s in ev.steps.values() for x in s.src}
 
 
 def write_jobs(co, ev, w, live, kept, slots, teams, roadmap, out):
     """Jobs 1 to 7, one file each. Rows are keyed by source line; one line is enough for jobs 4 and 5."""
     sources = [(x, k, s) for k, s in live.items() for x in s.src]
-    entity = {r["src"]: r["entity"] for r in co.checks} | {n["nid"]: n["entity"] for n in co.notes}
+    legal = legal_exceptions(co, ev)
     share = {p: v for p, v in w.automatable().items() if co.procs[p]["kind"] == "live"}
     files = {
         1: {"job1.jsonl": [r for r in ev.rows.values() if co.procs[r["process"]]["kind"] != "history"]},
@@ -55,7 +64,7 @@ def write_jobs(co, ev, w, live, kept, slots, teams, roadmap, out):
             "job2.jsonl": [{"src": x, "score": round(w.heat(s), 5)} for x, _, s in sources],
             "job2_meta.json": {"weights": w.W, "automatable": share},
         },
-        3: {"job3.jsonl": [{"src": x, **w.j3[k], "exception": entity[x] in s.exception} for x, k, s in sources]},
+        3: {"job3.jsonl": [{"src": x, **w.j3[k], "exception": legal[x]} for x, k, s in sources]},
         4: {"job4.jsonl": [{"src": s.src[0], **w.j4[k]} for k, s in kept.items()]},
         5: {"job5.jsonl": [{"src": kept[k].src[0], **row} for k, row in slots.items()]},
         6: {"job6.jsonl": teams},
@@ -67,15 +76,17 @@ def write_jobs(co, ev, w, live, kept, slots, teams, roadmap, out):
                 wr(f"{out}/{name}", rows)
 
 
-def write_months(ev, ups, stops, out):
+def write_months(co, ev, ups, stops, out):
     """Job 8: only the rows that changed in each month, and the stop-the-line calls."""
+    legal = legal_exceptions(co, ev)
     for m, jobs in ups.items():
         for j, rows in jobs.items():
             if j == "6":
                 lines = [{"rid": k, **r} for k, r in rows.items()]
             else:
-                extra = {"exception": False} if j == "3" else {}
-                lines = [{"src": ev.steps[k].src[0], **r, **extra} for k, r in rows.items()]
+                lines = [{"src": ev.steps[k].src[0], **r} for k, r in rows.items()]
+                if j == "3":
+                    lines = [{**r, "exception": legal[r["src"]]} for r in lines]
             wr(f"{out}/job8/m{m}/job{j}.jsonl", lines)
         wr(f"{out}/job8/m{m}/stop.jsonl", [{"src": ev.steps[k].src[0], "to": to} for k, to in stops[m]])
 
@@ -90,9 +101,16 @@ if __name__ == "__main__":
     a = ap.parse_args()
     with open(a.model) as f:
         m = json.load(f)
-    begun = time.time()
+    begun, failed = time.time(), []
     for c in sorted(x for x in os.listdir(a.data) if os.path.isdir(f"{a.data}/{x}")):
         start, tokens = time.time(), ENCODER.tokens
-        solve(f"{a.data}/{c}", f"{a.out}/{c}", m, a.arm, a.curve)
+        try:
+            solve(f"{a.data}/{c}", f"{a.out}/{c}", m, a.arm, a.curve)
+        except Exception:  # one company that fails must not cost the ones after it
+            traceback.print_exc()
+            failed.append(c)
+            continue
         print(f"{c}: {time.time() - start:.1f} s, {ENCODER.tokens - tokens} tokens read")
     print(f"{time.time() - begun:.1f} s in all, of it {ENCODER.seconds:.1f} s in the model")
+    if failed:
+        sys.exit(f"failed: {', '.join(failed)}")

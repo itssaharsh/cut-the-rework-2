@@ -1,4 +1,4 @@
-"""Turn text into typed facts. Structure first (what kinds of thing a sentence names), the trained reader only where structure leaves a choice."""
+"""Turn text into typed facts. Structure first (what kinds of thing a sentence names), the sentence model only where structure leaves a choice."""
 
 import math
 import re
@@ -166,7 +166,7 @@ class Lexicon:
             if r["src"] in name:
                 a, o = name[r["src"]]
                 o = self.obj[o]
-                fam[self.act[a]][r["skill"]] += 1
+                fam[self.act.get(a)][r["skill"]] += 1
                 n[o] += 1
                 for t in r["triggers"]:
                     trig[o][t] += 1

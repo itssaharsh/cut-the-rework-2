@@ -396,7 +396,7 @@ def solve(path, out):
     if 7 in jobs:
         wr(f"{out}/job7.json", b.job7())
     if 8 in jobs:
-        os.makedirs(f"{out}/job8", exist_ok=True)
+        wr(f"{out}/job8/m1/stop.jsonl", [])  # no calls; git does not keep an empty folder
     wr(f"{out}/planted.jsonl", b.planted())
 
 

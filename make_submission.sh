@@ -1,7 +1,7 @@
 #!/bin/bash
 # Every folder of the submission except untrained/, in one go: bash make_submission.sh <kit>/round-2/data/open_round submission
 # untrained/ asks the model about every field and takes hours on a processor: python bare.py --data <set> --out submission/untrained
-set -e
+set -eo pipefail
 go() { echo "== $1"; python run.py --data "$data" --out "$out/$1" "${@:2}" | tail -1; }
 data=$1 out=$2
 go full
