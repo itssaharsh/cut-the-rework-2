@@ -1,5 +1,5 @@
 """New sentences for every kind of fact, written from its meaning by the AI coding agent that built this entry.
-FOR TESTING ONLY: nothing here is ever used to train or to choose a model. WORK may be looked at while fixing the reader; SEALED is only for the reported number."""
+FOR TESTING ONLY: nothing here is used to train, and no rule is written from SEALED. WORK may be looked at while fixing the reader; SEALED is only for the reported number."""
 
 WORK = {
     "stuck": [
