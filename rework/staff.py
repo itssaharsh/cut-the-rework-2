@@ -3,8 +3,6 @@
 import datetime as dt
 from collections import defaultdict
 
-from .company import pdate
-
 EV = {"self": 0, "observed": 1, "certified": 2}
 NEED = {"any": 0, "observed": 1, "certified": 2}
 DAY0 = dt.date(2027, 1, 4)
@@ -42,9 +40,8 @@ class People:
         """The first gate this person fails, or None."""
         f = q["family"]
         sk = p["skills"].get(f)
-        start = pdate(q["start"]) or DAY0
-        end = start + dt.timedelta(weeks=q["weeks"])
-        c = pdate(p["certificates"].get(f))
+        end = (q["start"] or DAY0) + dt.timedelta(weeks=q["weeks"])
+        c = p["certificates"].get(f)
         if not sk or sk["level"] < q["level"]:
             return "skill"
         if EV[sk["evidence"]] < NEED[q["evidence"]]:
@@ -170,7 +167,7 @@ class People:
                 self.kind[q["dept"]][k] *= 0.98 if row["consult"] == (k == "hr") else 0.02
 
     def base(self, p, q, kind):
-        """The part of the score that does not depend on the rest of the team."""
+        """The part of the score that does not depend on the rest of the team. The first five terms are the kit's (baselines/plain_code.py, MIT)."""
         co = self.co
         f = q["family"]
         sk = p["skills"][f]

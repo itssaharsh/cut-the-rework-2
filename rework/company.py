@@ -4,12 +4,14 @@ import datetime as dt
 import json
 import os
 import re
+import warnings
 from collections import defaultdict
 
 # (human context, approver context); the company card is never read, so card_off is the same as full
 ARMS = {"off": (False, False), "on": (True, False), "full": (True, True), "card_off": (True, True)}
 
 
+# rd, wr and pdate follow the kit's baselines/plain_code.py (MIT, see NOTICE)
 def rd(p):
     if not os.path.exists(p):
         return []
@@ -26,12 +28,15 @@ def wr(p, rows):
             f.writelines(json.dumps(r) + "\n" for r in rows)
 
 
-def pdate(s):
-    for f in ("%Y-%m-%d", "%d/%m/%Y", "%Y%m%d"):
+def pdate(s, where):
+    """A written date, or None. One that is there but cannot be read is reported with its file, never passed over."""
+    for f in ("%Y-%m-%d", "%d/%m/%Y", "%Y%m%d", "%d %b %Y", "%d %B %Y"):
         try:
             return dt.datetime.strptime(s, f).date()
         except (ValueError, TypeError):
             pass
+    if s:
+        warnings.warn(f"{where}: cannot read the date {s!r}", stacklevel=2)
     return None
 
 
@@ -76,7 +81,9 @@ def layout(rows, entities, pids, titles):
         if idle:
             out["wait"] = min(idle, key=lambda k: tot[k]) if len(idle) > 1 else idle[0]
     left = [k for k in numeric if k not in out.values()]
-    parts = [k for k in left if never_over(k, runs)][:2]  # shortcut: sent back comes before amended in column order
+    # work is amended more often than sent back: up to 40% of a step's runs against 30% in every training log
+    peak = lambda k: max((r[k] or 0) / r[runs] for r in rows if r[runs])
+    parts = sorted((k for k in left if never_over(k, runs)), key=peak)[:2]
     for name, k in zip(("back", "amend"), parts):
         out[name] = k
     mins = [k for k in left if k not in parts]
@@ -95,14 +102,25 @@ class Company:
         self.checks = r("checklists.jsonl")
         self.notes = r("notes.jsonl")
         self.rules = r("rules.jsonl")
-        self.people = {p["id"]: p for p in r("people.jsonl")}
+        dated = lambda p, f: {
+            **p,
+            "certificates": {k: pdate(v, f"{path}/{f}") for k, v in p["certificates"].items()},
+        }
+        self.people = {p["id"]: dated(p, "people.jsonl") for p in r("people.jsonl")}
         self.agents = {a["aid"]: a for a in r("agents.jsonl")}
         self.agent_logs = r("agent_logs.jsonl")
         self.items = r("context_items.jsonl")
-        self.requests = {q["rid"]: q for q in r("requests.jsonl")}
+        self.requests = {
+            q["rid"]: {**q, "start": pdate(q["start"], f"{path}/requests.jsonl")} for q in r("requests.jsonl")
+        }
         self.drafts = r("planted/drafts.jsonl")
         self.events = {
-            m: [e for e in r(f"events/m{m}.jsonl") if human or e["type"] != "person_context"] for m in range(1, 7)
+            m: [
+                dated(e, f"events/m{m}.jsonl") if e["type"] == "person" else e
+                for e in r(f"events/m{m}.jsonl")
+                if human or e["type"] != "person_context"
+            ]
+            for m in range(1, 7)
         }
         self.given = {j: r(f"given/job{j}.jsonl") for j in (1, 2, 3, 4, 5, 6)}
         self.given[7] = r("given/job7.json")

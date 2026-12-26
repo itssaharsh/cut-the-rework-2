@@ -1,23 +1,36 @@
-"""python test_rework.py --kit <kit>/round-2 [--seeds 3]: shuffle the process numbers of all 18 training and practice companies and check that nothing else changes in the answers.
+"""python test_rework.py --kit <kit>/round-2 [--seeds 3]: shuffle the process numbers and the log columns of all 18 training and practice companies and check that nothing else changes in the answers.
 Files that are sorted by process number are sorted again, so the order of the lines changes too."""
 
 import argparse
+import datetime as dt
 import json
 import os
 import random
 import re
 import shutil
 import tempfile
+import warnings
 
 import run
+from rework.company import pdate
 
 
 def files(folder):
     return sorted(os.path.join(d, f) for d, _, names in os.walk(folder) for f in names)
 
 
+def check_dates():
+    for s in ("2027-03-09", "09/03/2027", "20270309", "9 Mar 2027", "09 Mar 2027", "9 March 2027"):
+        assert pdate(s, "people.jsonl") == dt.date(2027, 3, 9), s
+    with warnings.catch_warnings(record=True) as said:
+        warnings.simplefilter("always")
+        assert pdate(None, "people.jsonl") is None and not said
+        assert pdate("next spring", "people.jsonl") is None
+        assert "people.jsonl" in str(said[0].message) and "next spring" in str(said[0].message)
+
+
 def renumber(src, dst, seed):
-    """Copy a company with its process numbers dealt out again. Returns new number -> old number."""
+    """Copy a company with its process numbers dealt out again and the columns of each log in another order. Returns new number -> old number."""
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("truth"))
     with open(f"{dst}/processes.jsonl") as f:
         old = [json.loads(line)["pid"] for line in f]
@@ -29,8 +42,13 @@ def renumber(src, dst, seed):
             lines = f.readlines()
         in_order = lines == sorted(lines)
         lines = [re.sub("|".join(rf"\b{re.escape(p)}\b" for p in old), lambda m: swap[m[0]], x) for x in lines]
+        lines = sorted(lines) if in_order else lines
+        if "/logs/" in path and lines:
+            rows = [json.loads(x) for x in lines]
+            columns = random.Random(seed).sample(list(rows[0]), len(rows[0]))
+            lines = [json.dumps({k: r[k] for k in columns}) + "\n" for r in rows]
         with open(path, "w") as f:
-            f.writelines(sorted(lines) if in_order else lines)
+            f.writelines(lines)
     return {b: a for a, b in swap.items()}
 
 
@@ -51,6 +69,7 @@ if __name__ == "__main__":
     parser.add_argument("--kit", required=True)
     parser.add_argument("--seeds", type=int, default=3)
     a = parser.parse_args()
+    check_dates()
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "model.json")) as f:
         model = json.load(f)
     companies = [f"{a.kit}/data/{s}/{c}" for s in ("train", "dev") for c in sorted(os.listdir(f"{a.kit}/data/{s}"))]
@@ -67,4 +86,4 @@ if __name__ == "__main__":
                     moved = [name for name in want.keys() | got.keys() if want.get(name) != got.get(name)]
                     different += [(source[-3:], arm, seed, name) for name in moved]
     assert not different, different
-    print(f"{len(companies)} companies, {a.seeds} shuffles each: same answers whatever the process numbers are")
+    print(f"{len(companies)} companies, {a.seeds} shuffles each: same answers whatever the process numbers and the order of the log columns are")
