@@ -13,8 +13,8 @@
   "base_model": "cross-encoder/nli-deberta-v3-xsmall (Apache-2.0, 71 million parameters), revision a150876415327c80daeff35ca6f68f5ed8cf5c24, used as published",
   "method": "scaffolded",
   "models": "one",
-  "what_the_model_decides": "Four readings, always in the full and off arms: whether a rule makes a step a control or reserves it to a person; whether an instruction is a fixed rule, a judgement or routine; what a new staffing approver cares about; which of two projects must come first. The rest is code.",
-  "learned_from_the_training_companies": "model.json: the kit's own word list, how often each unwritten preference occurs, and the four sponsor weight profiles. Counts only, no trained weights.",
+  "what_the_model_decides": "Four readings, always in the full and off arms: whether a rule makes a step a control or reserves it to a person; whether an instruction is a fixed rule, a judgement or routine; what a new staffing approver cares about; which of two projects must come first. Where this company's approver has already decided on the same sentence pattern, those decisions are counted next to the model's view and can outvote it; where there is no such past, the model decides alone. The rest is code.",
+  "learned_from_the_training_companies": "model.json: the kit's own word list (baselines/train_vocab.json), how often each unwritten preference occurs, and the four sponsor weight profiles. Counts only, no trained weights. The weights of the staffing score and the scales of Job 2 in the code were set on the training companies.",
   "tools": [
     "word linker: finds which names mean the same step by lining up checklists and logs of the same company (rework/link.py)",
     "column finder: names the columns of a system log from their values (rework/company.py)",
@@ -32,12 +32,17 @@
   ],
   "tools_note": "Scaffold: a fixed sequence of generic steps around the model, the same for every company. No company, department or person is named in it. The model does not call tools itself; the code calls the model for its four readings.",
   "process_numbers_used": false,
+  "python": "3.11 or later (built and measured with 3.12)",
   "how_to_run": [
     "pip install -r requirements.txt",
-    "python train.py --kit <kit>/round-2",
-    "python run.py --data <kit>/round-2/data/open_round --out submission/full --arm full",
-    "python run.py --data <kit>/round-2/data/open_round --out submission/off --arm off",
-    "python bare.py --data <kit>/round-2/data/open_round --out submission/untrained"
+    "python -c \"from rework.encoder import ENCODER; ENCODER.load()\"   # downloads the model once, 282 MB; not part of the seconds in cost.json",
+    "python run.py --data <folder of companies> --out <folder>   # any new folder of companies, full arm; add --arm off for the off arm",
+    "python run.py --data <kit>/round-2/data/dev --out /tmp/dev && cd <kit>/round-2 && python -m ctr2.score --set data/dev --subs /tmp/dev   # the practice companies with your scorer: 87.12",
+    "bash make_submission.sh <kit>/round-2/data/open_round submission   # every folder of the submission except untrained/",
+    "python bare.py --data <kit>/round-2/data/open_round --out submission/untrained   # hours on a processor",
+    "python stress.py --kit <kit>/round-2 --new --sentences SEALED   # hard test, 11 companies, 3 runs; add --plain for the kit's plain code",
+    "python stress.py --kit <kit>/round-2 --industries --words 0 --new --sentences SEALED   # one industry kept out at a time, 18 companies; add --plain for the kit's plain code",
+    "optional: python train.py --kit <kit>/round-2   # writes model.json again; the file is in the repository"
   ],
   "code_written_by": "An AI coding agent wrote most of the code, directed by Saharsh."
 }

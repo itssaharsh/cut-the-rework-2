@@ -1,10 +1,18 @@
 {
   "tokens_in_per_company": 193,
   "tokens_out_per_company": 0,
+  "seconds_per_company": 2.1,
+  "first_company_alone": {
+    "tokens_in": 2551,
+    "seconds": 11
+  },
+  "average_of_four_companies": {
+    "tokens_in": 737,
+    "seconds": 2.8
+  },
   "tokens_in_18_companies": 3477,
-  "tokens_note": "Tokens the reading model takes in. It says how far a text supports a statement and writes no text. Each sentence pattern is read once per run, so the first company takes 2,551 and the others 0 to 162.",
-  "seconds_per_company": 3.3,
-  "seconds_note": "58.9 s for the 18 open-round companies, full arm, one process, including about 11 s to start Python's libraries and load the model once. Of it 2.6 s in the model.",
+  "tokens_note": "Tokens the reading model takes in, averaged over the 18 open-round companies. It says how far a text supports a statement and writes no text. Each sentence pattern is read once per run, so the first company takes 2,551 and the others 0 to 162. The average of four is measured on the four practice companies.",
+  "seconds_note": "38.4 s for the 18 open-round companies, full arm, one process, of it 1.9 s in the model. The first company's 11.0 s include loading the model once. The model was downloaded before, as its own step.",
   "measured_on": "AWS c7i.xlarge: 4 virtual processors, 8 GB of memory, no GPU. Not measured on an L4.",
   "gpu_used": "none",
   "gpu_hours_of_training": 0
