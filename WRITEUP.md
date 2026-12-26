@@ -10,9 +10,9 @@ A small open model, used as published, takes two sentences and says how far the 
 | Hard test, 11 companies, 3 runs | **85.6** | | | 20.5 |
 | One industry kept out at a time, 18 companies | **85.7** | | | 21.0 |
 
-The last two rows are the training and practice companies we built on, rewritten: made-up step names, renamed log fields, a third of the dates in a form no practice company uses, 99% of the sentences new. Our AI coding agent wrote those sentences; they were kept apart for this test and not used for tuning. Made-up words are the worst case for a word list: on your hidden set the plain code scores 26.6. To repeat them: `python stress.py --kit <kit>/round-2 --new --sentences SEALED`, and the same with `--industries --words 0`; `--plain` scores your plain code.
+The last two rows are the training and practice companies we built on, rewritten: made-up step names, renamed log fields, a third of the dates in a form no practice company uses, 99% of the sentences new. Our AI coding agent wrote those sentences; they were kept apart for this test, and no rule was written from them. Made-up words are the worst case for a word list: on your hidden set the plain code scores 26.6. To repeat them: `python stress.py --kit <kit>/round-2 --new --sentences SEALED`, and the same with `--industries --words 0`; `--plain` scores your plain code.
 
-**What our work adds:** we train no weights. `full` minus `untrained`, 73 points, is what our reading and learning inside each company bring to the same model. With 0 to 12 past corrections we score 77.1 to 77.4; with the full history, 87.1.
+**What our work adds:** we train no weights. `full` minus `untrained`, 73 points, is what our reading and learning inside each company bring to the same model. The four readings of the model are worth 3.5 points of `full` and 10.7 of `off`. With 0 to 12 past corrections we score 77.1 to 77.4; with the full history, 87.1.
 
 **What it costs:** 193 tokens and 2.1 seconds per company over your 18, on four virtual processors, no graphics card. Each sentence pattern is read once per run: a first company alone takes 2,551 tokens and 11 seconds, four companies average 737 and 2.8.
 
