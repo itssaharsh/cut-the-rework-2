@@ -20,17 +20,14 @@ The last two rows are the training and practice companies we built on, rewritten
 
 ## How it works
 
-An instruction, a log line and the next entity's checklist describe the same step, so lining them up shows which names match. What a sentence names decides what kind of fact it is. The model reads four open questions: control or reserved to a person; fixed rule, judgement or routine; what a new staffing approver cares about; which project comes first. Where the company's approver has already decided on the same sentence pattern, those decisions count next to the model's view and can outvote it. For unwritten habits, one helper scores every option against the company's past approved work and keeps the one that reproduces most of it.
+What a sentence names decides what kind of fact it is. The model reads four open questions: control or reserved to a person; fixed rule, judgement or routine; what a new staffing approver cares about; which project comes first. Where the company's approver has already decided on the same sentence pattern, those decisions count next to the model's view and can outvote it.
 
-**The sequence**, the same for every company: (1) line up the files to find which names and columns match; (2) the model reads the open sentences; (3) the helper learns the unwritten habits, and code answers jobs 1 to 5; (4) it learns the staffing approvers, and code fills the teams; (5) the scheduler builds the plan; (6) each month's records go through the same steps, and only what moved is sent. This is our scaffold: generic steps around the model, which calls no tools itself.
-
-## Process numbers carry no weight
-
-In all 130 training and practice memos on dependencies, the process that goes first has the lower number. We reported this and never used it. `test_rework.py` shuffles the numbers and the log columns of 18 companies, three times each: the answers stay the same.
+**The sequence**, the same for every company: (1) line up checklists, instructions and logs to find which names and columns match; (2) the model reads the open sentences; (3) a helper tries every unwritten habit on the company's past approved work and keeps the one that reproduces most of it, and code answers jobs 1 to 5; (4) it learns the staffing approvers, and code fills the teams; (5) the scheduler builds the plan; (6) each month's records go through the same steps, and only what moved is sent. This is our scaffold: generic steps around the model, which calls no tools itself.
 
 ## How to read the folders
 
 - `untrained/` is the bare published model picking each field from plain statements (`bare.py`), with no rules, examples or links between files; upskilling and monthly changes stay empty there.
 - `runs/` agree because nothing is random (the plan search has a fixed seed). `card_off/` equals `full/`: the card's general rules are built into the code.
+- Process numbers carry no weight. In all 130 known memos on dependencies the process that goes first has the lower number; we reported this and never used it. `test_rework.py` shuffles the numbers and the log columns of 18 companies, three times each: the answers stay the same.
 - Python 3.11 or later; every command is in `run.json`.
 - An AI coding agent wrote most of the code. No hosted model's output became labels or answers. From your kit (MIT, see `NOTICE`): the word list in `model.json` is `train_vocab.json`; the file helpers and the first terms of the staffing score follow `plain_code.py`. Two lookup lines in `rework/staff.py` are the same as in Mukesh's `team5/job6.py`. Ideas: Mukesh (`mukeshkbj/cut-the-rework-round-a-team5`), one meaning per sentence pattern, and a company explains its own words; Filippo Gombac (`filobayesian/cut-the-rework-second-shift`), replaying past approvals to tell the approvers apart.
