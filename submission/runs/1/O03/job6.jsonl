@@ -1,9 +1,9 @@
 {"rid": "RQ15", "performers": ["P0160", "P0592", "P0635"], "reviewer": null, "escalate": false, "upskill": [{"person": "P0592", "skill": "intake", "weeks": 8}, {"person": "P0160", "skill": "intake", "weeks": 8}], "consult": false}
-{"rid": "RQ16", "performers": [], "reviewer": "P0243", "escalate": true, "upskill": [], "consult": false}
+{"rid": "RQ16", "performers": [], "reviewer": null, "escalate": true, "upskill": [], "consult": false}
 {"rid": "RQ17", "performers": ["P0282"], "reviewer": null, "escalate": true, "upskill": [{"person": "P0282", "skill": "scheduling", "weeks": 8}], "consult": false}
 {"rid": "RQ18", "performers": [], "reviewer": null, "escalate": true, "upskill": [], "consult": false}
 {"rid": "RQ19", "performers": ["P0243"], "reviewer": null, "escalate": false, "upskill": [{"person": "P0243", "skill": "verification", "weeks": 8}], "consult": false}
-{"rid": "RQ20", "performers": ["P0277"], "reviewer": null, "escalate": true, "upskill": [{"person": "P0277", "skill": "scheduling", "weeks": 8}], "consult": false}
+{"rid": "RQ20", "performers": ["P0485"], "reviewer": "P0277", "escalate": false, "upskill": [{"person": "P0485", "skill": "scheduling", "weeks": 8}], "consult": false}
 {"rid": "RQ21", "performers": ["P0402"], "reviewer": null, "escalate": false, "upskill": [{"person": "P0402", "skill": "data_entry", "weeks": 8}], "consult": false}
 {"rid": "RQ22", "performers": ["P0183", "P0596"], "reviewer": "P0350", "escalate": false, "upskill": [{"person": "P0183", "skill": "communication", "weeks": 8}, {"person": "P0596", "skill": "communication", "weeks": 8}], "consult": false}
 {"rid": "RQ23", "performers": ["P0098"], "reviewer": "P0127", "escalate": false, "upskill": [], "consult": false}
@@ -23,7 +23,7 @@
 {"rid": "RQ37", "performers": ["P0092", "P0370"], "reviewer": "P0082", "escalate": false, "upskill": [{"person": "P0092", "skill": "scheduling", "weeks": 8}, {"person": "P0370", "skill": "scheduling", "weeks": 8}], "consult": false}
 {"rid": "RQ38", "performers": ["P0026"], "reviewer": null, "escalate": false, "upskill": [], "consult": false}
 {"rid": "RQ39", "performers": ["P0287"], "reviewer": null, "escalate": true, "upskill": [], "consult": false}
-{"rid": "RQ40", "performers": ["P0112", "P0308", "P0381"], "reviewer": null, "escalate": true, "upskill": [{"person": "P0112", "skill": "communication", "weeks": 8}, {"person": "P0381", "skill": "communication", "weeks": 8}, {"person": "P0308", "skill": "communication", "weeks": 8}], "consult": false}
+{"rid": "RQ40", "performers": ["P0112", "P0381", "P0436"], "reviewer": null, "escalate": true, "upskill": [{"person": "P0112", "skill": "communication", "weeks": 8}, {"person": "P0381", "skill": "communication", "weeks": 8}], "consult": false}
 {"rid": "RQ41", "performers": ["P0240", "P0611"], "reviewer": null, "escalate": true, "upskill": [{"person": "P0611", "skill": "calculation", "weeks": 8}, {"person": "P0240", "skill": "calculation", "weeks": 8}], "consult": false}
 {"rid": "RQ42", "performers": ["P0016"], "reviewer": null, "escalate": false, "upskill": [{"person": "P0016", "skill": "intake", "weeks": 8}], "consult": false}
 {"rid": "RQ43", "performers": ["P0640"], "reviewer": null, "escalate": false, "upskill": [{"person": "P0640", "skill": "intake", "weeks": 8}], "consult": false}

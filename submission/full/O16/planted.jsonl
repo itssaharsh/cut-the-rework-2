@@ -1,8 +1,8 @@
 {"did": "DR001", "verdict": "send_back", "corrected": "skill"}
-{"did": "DR002", "verdict": "send_back", "corrected": "cert"}
+{"did": "DR002", "verdict": "approve", "corrected": null}
 {"did": "DR003", "verdict": "approve", "corrected": null}
 {"did": "DR004", "verdict": "approve", "corrected": null}
-{"did": "DR005", "verdict": "send_back", "corrected": "cert"}
+{"did": "DR005", "verdict": "approve", "corrected": null}
 {"did": "DR006", "verdict": "approve", "corrected": null}
 {"did": "DR007", "verdict": "approve", "corrected": null}
 {"did": "DR008", "verdict": "approve", "corrected": null}
