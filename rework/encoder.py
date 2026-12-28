@@ -64,9 +64,9 @@ def chances(task, scores):
     s = []
     for answer in ANSWERS[task]:
         mine = [x for x, (_, speaks_for) in zip(scores, ASK[task]) if speaks_for == answer]
-        s.append(2 * sum(mine) / len(mine))
+        s.append(2 * math.fsum(mine) / len(mine))
     e = [math.exp(x - max(s)) for x in s]
-    return [x / sum(e) for x in e]
+    return [x / math.fsum(e) for x in e]
 
 
 class Encoder:

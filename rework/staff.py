@@ -1,6 +1,7 @@
 """Job 6. Exact gates, then a ranking whose weights depend on the kind of approver, inferred from that approver's past teams."""
 
 import datetime as dt
+import math
 from collections import defaultdict
 
 EV = {"self": 0, "observed": 1, "certified": 2}
@@ -78,7 +79,7 @@ class People:
             2 * (people[a] == people[b] and answers[a]["reviewer"] == answers[b]["reviewer"])
             + len(people[a] & people[b]) / len(people[a] | people[b])
         )
-        best = answers[max(likely, key=lambda a: sum(chance[b] * agree(a, b) for b in likely))]
+        best = answers[max(likely, key=lambda a: math.fsum(chance[b] * agree(a, b) for b in likely))]
         entities = {self.co.people[i]["entity"] for i in best["performers"] + [best["reviewer"]] if i}
         return {**best, "consult": chance.get("hr", 0) > 0.5 and len(entities) > 1}
 
@@ -146,7 +147,7 @@ class People:
             if d["job"] == 6 and d["key"] not in past:
                 self.weigh(co.requests[d["key"]], {"performers": d["value"]})
         for d, chance in self.kind.items():
-            total = sum(chance.values())
+            total = math.fsum(chance.values())
             self.kind[d] = {k: v / total for k, v in chance.items()}
 
     def weigh(self, q, row):
@@ -195,4 +196,4 @@ class People:
         tf = (co.fit or {}).get("team_fit", {})
         a = co.style.get(p["id"], {}).get("work_style")
         v = [tf.get(a, {}).get(co.style.get(m["id"], {}).get("work_style"), 0.5) for m in team]
-        return self.weights[kind][3] * sum(v) / len(v) if v else 0.0
+        return self.weights[kind][3] * math.fsum(v) / len(v) if v else 0.0

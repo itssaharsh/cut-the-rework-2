@@ -19,13 +19,13 @@ def inputs(w, staffing):
             continue
         S = [s for s in ev.steps.values() if s.pid == pid and w.j3[s.key]["keep"]]
         P[pid] = {
-            "value": sum(s.volume * s.mins / 60 * GAIN[w.j3[s.key]["mode"]] for s in S),
+            "value": math.fsum(s.volume * s.mins / 60 * GAIN[w.j3[s.key]["mode"]] for s in S),
             "effort": max(1, math.ceil(len(S) / 4)),
             "deps": [],
             "regulated": sum(s.reserved for s in S) >= 0.2 * max(1, len(S)),
             "name": p["name"],
             "earliest": 1 + min(2, math.ceil(late[p["dept"]] / 2)),
-            "volume": sum(s.volume for s in S),
+            "volume": math.fsum(s.volume for s in S),
         }
     for _, f in ev.facts:
         if f["kind"] == "depends" and f["a"] in P and f["b"] in P:
@@ -71,7 +71,7 @@ def plan(P, cap, most, rounds=1500, seed=7):
     after = {p: [q for q in P if p in P[q]["deps"]] for p in P}
 
     def worth(p, seen=()):
-        return P[p]["value"] + sum(0.8 * worth(q, seen + (p,)) for q in after[p] if q not in seen)
+        return P[p]["value"] + math.fsum(0.8 * worth(q, seen + (p,)) for q in after[p] if q not in seen)
 
     order = sorted(P, key=lambda p: (-worth(p) / P[p]["effort"], P[p]["name"]))
     rng = random.Random(seed)
@@ -112,10 +112,10 @@ def job7(w, P, cap, most):
     live = [p for p in done if done[p] < 12]
     C = w.co.c
     # the rework rate covers every process, not only those in the plan
-    total = sum(s.volume for s in w.ev.steps.values())
+    total = math.fsum(s.volume for s in w.ev.steps.values())
     fc = {
-        "ratio": round((C["support_staff"] - sum(P[p]["value"] for p in live) / 140) / C["front_line"], 4),
-        "rework": round(C["current_rework_rate"] * (1 - 0.6 * sum(P[p]["volume"] for p in live) / max(1, total)), 4),
+        "ratio": round((C["support_staff"] - math.fsum(P[p]["value"] for p in live) / 140) / C["front_line"], 4),
+        "rework": round(C["current_rework_rate"] * (1 - 0.6 * math.fsum(P[p]["volume"] for p in live) / max(1, total)), 4),
         "adoption": 1.0,
     }
     return {"pilot": pilot, "waves": {str(m): v for m, v in waves.items()}, "forecast": fc}

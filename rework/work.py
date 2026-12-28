@@ -27,7 +27,7 @@ def rates(groups, k):
 
 
 def dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
+    return math.fsum(x * y for x, y in zip(a, b))  # sum() rounds differently before Python 3.12
 
 
 class Work:
@@ -46,7 +46,7 @@ class Work:
         self.usual_error = statistics.median([s.err for s in steps if s.logs] or [0.15])
         self.long_wait = 24  # hours
         known = [s for s in ev.steps.values() if s.level]
-        average = lambda values: sum(values) / max(1, len(known))
+        average = lambda values: math.fsum(values) / max(1, len(known))
         volume, minutes = average([s.level for s in known]), average([s.mins for s in known])
         for s in ev.steps.values():  # a step without any log gets the company's average volume and time
             s.volume, s.mins = s.level or volume, s.mins or minutes
@@ -127,7 +127,7 @@ class Work:
             if x["entity"] not in top or x["runs"] > top[x["entity"]]["runs"]:
                 top[x["entity"]] = x
         s.ents = {x["entity"] for x in s.logs}
-        v = sum(x["runs"] for x in s.logs if s.manual or not x["manual"]) / len(s.ents) * self.E if s.ents else 0
+        v = math.fsum(x["runs"] for x in s.logs if s.manual or not x["manual"]) / len(s.ents) * self.E if s.ents else 0
         s.level = min(LEVELS, key=lambda l: abs(math.log(max(v, 1) / l))) if v else None
         s.reading = s.instr.most_common(1)[0][0] if s.instr else "note"
         o = [by_src[x]["order"] for x in s.src if x in by_src]
@@ -239,6 +239,9 @@ class Work:
         P = {k: self.m["prior"][k][0][0] for k in FLAGS}
         self.support = {}
         keys = {k for j in (3, 4, 5) for k in D[j] if k in self.step_of}
+        past = defaultdict(list)  # the approved rows of each step: one per entity
+        for k in keys:
+            past[self.step_of[k].key].append((D[3].get(k, {}), D[4].get(k, {}), D[5].get(k, {}).get("agent")))
         tried = {}
 
         def fit(P):
@@ -249,19 +252,16 @@ class Work:
 
         def reproduced(P):
             n = 0
-            for k in keys:
-                s = self.step_of[k]
-                d = self.decide(s, P)
-                a = D[3].get(k, {})
-                n += sum(d[f] == a[f] for f in ("keep", "mode") if f in a)
-                b = D[4].get(k, {})
-                mode = a.get("mode") or d["mode"]
-                if b:
-                    c = self.contract(s, P, mode)
-                    n += sum((sorted(c[f]) == sorted(b[f])) if f == "triggers" else c[f] == b[f] for f in b if f in c)
-                e = D[5].get(k, {})
-                if "agent" in e:
-                    n += self.agent(s, P) == e["agent"]
+            for k, rows in past.items():
+                s = self.ev.steps[k]
+                d, agent, contracts = self.decide(s, P), self.agent(s, P), {}
+                for a, b, e in rows:
+                    n += sum(d[f] == a[f] for f in ("keep", "mode") if f in a)
+                    if b:
+                        mode = a.get("mode") or d["mode"]
+                        c = contracts[mode] = contracts.get(mode) or self.contract(s, P, mode)
+                        n += sum((c[f] == sorted(b[f])) if f == "triggers" else c[f] == b[f] for f in b if f in c)
+                    n += e is not None and agent == e
             return n
 
         if keys:
@@ -280,7 +280,7 @@ class Work:
         """Two limits every company sets for itself, settled by its approved contracts. More errors than usual ask for one level more:
         the median can be a point off, and only steps with many runs count, because their rate is exact. And a long wait is a deadline risk."""
         rows = [(self.step_of[k], b) for k, b in D[4].items() if k in self.step_of and self.step_of[k].logs]
-        exact = [(s, b["level"]) for s, b in rows if "level" in b and s.level >= 300]
+        exact = [(s, b["level"]) for s, b in rows if "level" in b and (s.level or 0) >= 300]
         waits = [(s, "deadline_risk" in b["triggers"]) for s, b in rows if "triggers" in b]
         mine = lambda s: self.contract(s, P, "augment")
 
@@ -323,15 +323,15 @@ class Work:
 
         def miss(weights, dept, most):
             self.most = most
-            return sum(abs(dot(weights, self.rank_parts(s)) - score) for s, score in known[dept])
+            return math.fsum(abs(dot(weights, self.rank_parts(s)) - score) for s, score in known[dept])
 
         self.most = seen
         if known:
             self.most = min(
-                range(seen, seen + 4), key=lambda m: sum(min(miss(w, d, m) for w in profiles) for d in known)
+                range(seen, seen + 4), key=lambda m: math.fsum(min(miss(w, d, m) for w in profiles) for d in known)
             )
         most, given = self.most, dict(co.given["2m"] or {}).get("weights", {})
-        average = [sum(column) / len(profiles) for column in zip(*profiles)]
+        average = [math.fsum(column) / len(profiles) for column in zip(*profiles)]
         self.W = {}
         for d in co.depts:
             fitted = min(profiles, key=lambda w: miss(w, d, most)) if known[d] else average
