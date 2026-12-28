@@ -48,7 +48,7 @@ With the approvals behind each rule sentence hidden, the model alone agreed with
 
 ## How to read the folders
 
-- `untrained/` is the bare model picking each field from plain statements (`bare.py`): no rules, examples or links between files; upskilling and monthly changes stay empty.
+- `untrained/` is the bare model picking each field from plain statements (`bare.py`): no rules, examples or links between files; upskilling and monthly changes stay empty. Made on 24 December with the same model in PyTorch; with today's ONNX engine `bare.py` scores 14.2 on the practice companies instead of 14.3.
 - `runs/` agree because nothing is random (the plan search has a fixed seed). `card_off/` equals `full/`: the card's general rules are built into the code.
 
 ## What it builds on

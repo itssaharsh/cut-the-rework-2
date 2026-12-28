@@ -32,7 +32,7 @@
   ],
   "questions_to_the_approver": "questions.jsonl, by the same rule for every company (rework/work.py). Job 3: steps kept or dropped by a preference that no past approval has shown. Job 5: which agent takes a step that only the model's reading of a rule keeps for a person. Chosen on the training and practice companies: with the approvals behind each rule sentence hidden, the model alone agreed with the approver on 174 of 174 sentences in the kit's wording and 254 of 308 in the rewrites we worked with (phrases.py, WORK, three rounds).",
   "if_the_model_cannot_be_loaded": "run.py prints a loud warning at the start and at the end and goes on without the model: its four readings then count every answer as equally likely, and the company's past approvals decide. No published answer was made this way.",
-  "engine": "ONNX Runtime on the processor, always; a graphics card is never used, also when there is one",
+  "engine": "ONNX Runtime on the processor; a graphics card is never used, also when there is one. Only the answers in untrained/ were made with the same model in PyTorch, on 24 December",
   "tools_note": "Scaffold: a fixed sequence of generic steps around the model, the same for every company. No company, department or person is named in it. The model does not call tools itself; the code calls the model for its four readings.",
   "process_numbers_used": false,
   "python": "3.11 or later (built and measured with 3.12)",
