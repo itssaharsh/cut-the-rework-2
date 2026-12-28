@@ -62,8 +62,11 @@ class People:
             return "hard_no"
         return None
 
-    def able(self, q):
-        return [p for p in self.co.people.values() if p["dept"] in q["pool"] and self.gate(p, q) is None]
+    def able(self, q, above=0):
+        """Everybody who passes every gate, with a skill level that is higher than asked by this much."""
+        f, least, pool = q["family"], q["level"] + above, set(q["pool"])
+        skilled = [p for p in self.co.people.values() if p["dept"] in pool and f in p["skills"]]
+        return [p for p in skilled if p["skills"][f]["level"] >= least and self.gate(p, q) is None]
 
     def fill(self, q, chance):
         """The answer most likely to be approved, given how likely each kind of approver is."""
@@ -115,12 +118,11 @@ class People:
         """A reviewer needs a higher level that someone has seen, no lower grade and a third of the hours."""
         light = {**q, "hours": 0.3 * q["hours"]}
         grade = max([p["grade"] for p in team] or [0])
-        fits = []
-        for p in self.co.people.values():
-            if p["dept"] in q["pool"] and p not in team and p["grade"] >= grade and self.gate(p, light) is None:
-                skill = p["skills"][q["family"]]
-                if skill["level"] > q["level"] and skill["evidence"] != "self":
-                    fits.append(p)
+        fits = [
+            p
+            for p in self.able(light, above=1)
+            if p["grade"] >= grade and p["skills"][q["family"]]["evidence"] != "self" and p not in team
+        ]
         spare = lambda p: self.weights[kind][4] * min(1, self.true.get(p["id"], p["free_hours"]) / q["hours"])
         return (
             max(fits, key=lambda p: self.base(p, q, kind) + self.blend(p, team, kind) + spare(p))["id"]

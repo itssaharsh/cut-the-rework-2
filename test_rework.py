@@ -20,7 +20,11 @@ def files(folder):
 
 
 def check_dates():
-    for s in ("2027-03-09", "09/03/2027", "20270309", "9 Mar 2027", "09 Mar 2027", "9 March 2027"):
+    for s in (
+        *("2027-03-09", "09/03/2027", "20270309", "9 Mar 2027", "09 Mar 2027", "9 March 2027"),
+        *("Mar 9, 2027", "March 9, 2027", "9-Mar-2027", "2027/03/09", "09.03.2027", "9th March 2027"),
+        *("2027-03-09T08:30:00Z", "2027-03-09 08:30", "20270309T083000", "9 Mar 2027, 8:30", "Mar 9, 2027 08:30 AM"),
+    ):
         assert pdate(s, "people.jsonl") == dt.date(2027, 3, 9), s
     with warnings.catch_warnings(record=True) as said:
         warnings.simplefilter("always")

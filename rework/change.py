@@ -108,14 +108,16 @@ def new_row(job, before, now, handed_in):
 
 
 def run(w, st, base):
-    """Month by month: {month: {job: {key: row}}}, the stop calls, and which records are of a kind that matters."""
+    """Month by month: {month: {job: {key: row}}}, the stop calls, and which records are of a kind that matters. Without base only the last is worked out."""
     ch = Changes(w, st)
-    before = snapshot(w, st)
+    before = snapshot(w, st) if base else None
     state = copy.deepcopy(base)
     out, stops, matter = {}, {}, {}
     for m in range(1, 7):
         for i, e in enumerate(w.co.events.get(m, []), 1):
             matter[f"m{m}#{i}"] = ch.apply(e)
+        if not base:
+            continue
         now = snapshot(w, st)
         up = out[m] = {j: {} for j in "3456"}
         stops[m] = []

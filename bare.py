@@ -406,9 +406,6 @@ if __name__ == "__main__":
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     ENCODER.load()
-    ENCODER.net = ENCODER.net.to(
-        ENCODER.torch.bfloat16
-    )  # about four times faster on a processor, scores move by .03 at most
     for name in sorted(x for x in os.listdir(a.data) if os.path.isdir(f"{a.data}/{x}")):
         begun, tokens = time.time(), ENCODER.tokens
         solve(f"{a.data}/{name}", f"{a.out}/{name}")

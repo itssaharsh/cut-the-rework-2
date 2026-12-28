@@ -27,9 +27,11 @@ def solve(path, out, model, arm="full", curve=None):
     st = People(ev)
     st.learn()
     given = {r["rid"]: r for r in co.given[6]}
-    teams = [given.get(i) or st.fill(q, st.kind[q["dept"]]) for i, q in co.requests.items() if q["kind"] == "live"]
+    asked = {q["rid"]: q for q in co.requests.values() if q["kind"] == "live"} if {6, 7, 8} & set(co.jobs) else {}
+    teams = [given.get(i) or st.fill(q, st.kind[q["dept"]]) for i, q in asked.items()]
     most = plan.appetite(co.sponsor)
-    P, roadmap = plan.job7(w, teams, co.c["capacity_per_month"], most)
+    P = plan.inputs(w, teams)
+    roadmap = plan.job7(w, P, co.c["capacity_per_month"], most) if 7 in co.jobs else None
     write_jobs(co, ev, w, live, kept, slots, teams, roadmap, out)
 
     drafts = judge.verdicts(w, st, P, most)  # before the months change the model
@@ -39,7 +41,7 @@ def solve(path, out, model, arm="full", curve=None):
         "5": slots,
         "6": {r["rid"]: {k: v for k, v in r.items() if k != "rid"} for r in teams},
     }
-    ups, stops, matter = change.run(w, st, base)
+    ups, stops, matter = change.run(w, st, base if 8 in co.jobs else None)
     if 8 in co.jobs:
         write_months(co, ev, ups, stops, out)
     judge.records(co.drafts, drafts, matter)
@@ -112,5 +114,7 @@ if __name__ == "__main__":
             continue
         print(f"{c}: {time.time() - start:.1f} s, {ENCODER.tokens - tokens} tokens read")
     print(f"{time.time() - begun:.1f} s in all, of it {ENCODER.seconds:.1f} s in the model")
+    if ENCODER.missing:
+        print("WARNING: the model could not be loaded. These answers were made without it.")
     if failed:
         sys.exit(f"failed: {', '.join(failed)}")

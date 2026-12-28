@@ -3,19 +3,26 @@
 import math
 from collections import Counter, defaultdict
 
+import numpy as np
+
 LEVELS = [40, 120, 300, 800, 2000]
 FLAGS = ("lean", "strict", "rights", "conservative", "deadline", "evidence_strict", "data_strict")
 CLOSED = {"client_identity", "financial"}
 INTERNAL = {"report", "handover"}
 
 
-def share(rows, k):
-    """The whole-percent rate that best explains every entity's count (logs round down); the middle one when several fit."""
-    if not rows:
-        return None
-    miss = [sum(abs(x[k] - x["runs"] * p // 100) for x in rows) for p in range(61)]
-    fits = [p for p, m in enumerate(miss) if m == min(miss)]
-    return fits[len(fits) // 2] / 100
+def rates(groups, k):
+    """For each group of log rows, the whole-percent rate that best explains every entity's count (logs round down); the middle one when several fit."""
+    rows = [x for g in groups for x in g]
+    column = lambda k: np.array([x[k] for x in rows]).reshape(-1, 1)
+    miss = np.abs(column(k) - column("runs") * np.arange(61) // 100)
+    out, i = [], 0
+    for g in groups:
+        total = miss[i : i + len(g)].sum(0)
+        fits = np.flatnonzero(total == total.min())
+        out.append(int(fits[len(fits) // 2]) / 100 if g else None)
+        i += len(g)
+    return out
 
 
 def dot(a, b):
@@ -31,8 +38,10 @@ class Work:
         self.leaving = {p: f["month"] for _, f in ev.facts if f["kind"] == "leaving" for p in co.person_of[f["person"]]}
         seen = defaultdict(list)
         by_src = {r["src"]: r for r in co.checks}
-        for s in ev.steps.values():
-            self.describe(s, by_src)
+        steps = list(ev.steps.values())
+        largest = [self.describe(s, by_src) for s in steps]
+        for s, back, amend in zip(steps, rates(largest, "back"), rates(largest, "amend")):
+            s.err, s.amend = back, amend
         known = [s for s in ev.steps.values() if s.level]
         average = lambda values: sum(values) / max(1, len(known))
         volume, minutes = average([s.level for s in known]), average([s.mins for s in known])
@@ -88,6 +97,7 @@ class Work:
         return f"{dept}-R4" if heads and all(h in self.leaving for h in heads) else top
 
     def describe(self, s, by_src):
+        """Everything Jobs 2 to 5 need to know about one step. Returns its largest log row in each entity."""
         co, ev = self.co, self.ev
         s.pid, (s.act, s.obj) = s.key[0], s.key[1]
         lex = ev.rd.lex
@@ -110,7 +120,6 @@ class Work:
         for x in s.logs:
             if x["entity"] not in top or x["runs"] > top[x["entity"]]["runs"]:
                 top[x["entity"]] = x
-        s.err, s.amend = share(list(top.values()), "back"), share(list(top.values()), "amend")
         s.ents = {x["entity"] for x in s.logs}
         v = sum(x["runs"] for x in s.logs if s.manual or not x["manual"]) / len(s.ents) * self.E if s.ents else 0
         s.level = min(LEVELS, key=lambda l: abs(math.log(max(v, 1) / l))) if v else None
@@ -119,6 +128,7 @@ class Work:
         s.order = sum(o) / len(o) if o else 999
         s.secure = co.depts[s.dept]["secure"]
         s.miss = max(0, self.E - len({by_src[x]["entity"] for x in s.src if x in by_src})) if o else 0
+        return list(top.values())
 
     # Jobs 3 to 5 for one step
     def decide(self, s, P):
@@ -223,8 +233,15 @@ class Work:
         P = {k: self.m["prior"][k][0][0] for k in FLAGS}
         self.support = {}
         keys = {k for j in (3, 4, 5) for k in D[j] if k in self.step_of}
+        tried = {}
 
         def fit(P):
+            setting = tuple(P.values())
+            if setting not in tried:
+                tried[setting] = reproduced(P)
+            return tried[setting]
+
+        def reproduced(P):
             n = 0
             for k in keys:
                 s = self.step_of[k]

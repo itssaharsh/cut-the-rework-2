@@ -6,6 +6,7 @@ import os
 import re
 import warnings
 from collections import defaultdict
+from functools import lru_cache
 
 # (human context, approver context); the company card is never read, so card_off is the same as full
 ARMS = {"off": (False, False), "on": (True, False), "full": (True, True), "card_off": (True, True)}
@@ -16,7 +17,7 @@ def rd(p):
     if not os.path.exists(p):
         return []
     with open(p) as f:
-        return json.load(f) if p.endswith(".json") else [json.loads(x) for x in f if x.strip()]
+        return json.load(f) if p.endswith(".json") else json.loads(f"[{','.join(x for x in f if x.strip())}]")
 
 
 def wr(p, rows):
@@ -30,13 +31,22 @@ def wr(p, rows):
 
 def pdate(s, where):
     """A written date, or None. One that is there but cannot be read is reported with its file, never passed over."""
-    for f in ("%Y-%m-%d", "%d/%m/%Y", "%Y%m%d", "%d %b %Y", "%d %B %Y"):
+    day = read_date(str(s)) if s else None
+    if s and not day:
+        warnings.warn(f"{where}: cannot read the date {s!r}", stacklevel=2)
+    return day
+
+
+@lru_cache(maxsize=None)
+def read_date(s):
+    """Year first, day first or the month as a word, with any marks between them. A time behind the date is left out."""
+    s = re.sub(r"(?<=\d)(?:T\d\d|,? +\d{1,2}:\d\d).*", "", s.strip())
+    s = re.sub(r"[-/., ]+", " ", re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", s))
+    for f in ("%Y %m %d", "%d %m %Y", "%Y%m%d", "%d %b %Y", "%d %B %Y", "%b %d %Y", "%B %d %Y"):
         try:
             return dt.datetime.strptime(s, f).date()
-        except (ValueError, TypeError):
+        except ValueError:
             pass
-    if s:
-        warnings.warn(f"{where}: cannot read the date {s!r}", stacklevel=2)
     return None
 
 
@@ -51,10 +61,10 @@ def layout(rows, entities, pids, titles):
     keys = list(rows[0])
     col = {k: [r.get(k) for r in rows] for k in keys}
     out = {}
-    share = lambda k, ok: sum(ok(v) for v in col[k]) / len(rows)
+    share = lambda k, ok: sum(map(ok, col[k])) / len(rows)
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
-    out["entity"] = max(keys, key=lambda k: share(k, lambda v: v in entities))
-    out["process"] = max(keys, key=lambda k: share(k, lambda v: v in pids))
+    out["entity"] = max(keys, key=lambda k: share(k, entities.__contains__))
+    out["process"] = max(keys, key=lambda k: share(k, pids.__contains__))
     rest = [k for k in keys if k not in out.values()]
     people = [k for k in rest if any(isinstance(v, str) and v.lower() in titles for v in col[k])]
     people.sort(key=lambda k: -share(k, lambda v: v is not None))

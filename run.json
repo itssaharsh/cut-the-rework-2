@@ -30,12 +30,14 @@
     "5. The scheduler builds the plan (job 7)",
     "6. The change tracker applies each month's records, runs the affected steps again and sends only the rows that moved (job 8)"
   ],
+  "if_the_model_cannot_be_loaded": "run.py prints a loud warning at the start and at the end and goes on without the model: its four readings then count every answer as equally likely, and the company's past approvals decide. No published answer was made this way.",
+  "engine": "ONNX Runtime on the processor, always; a graphics card is never used, also when there is one",
   "tools_note": "Scaffold: a fixed sequence of generic steps around the model, the same for every company. No company, department or person is named in it. The model does not call tools itself; the code calls the model for its four readings.",
   "process_numbers_used": false,
   "python": "3.11 or later (built and measured with 3.12)",
   "how_to_run": [
     "pip install -r requirements.txt",
-    "python -c \"from rework.encoder import ENCODER; ENCODER.load()\"   # downloads the model once, 282 MB; not part of the seconds in cost.json",
+    "python -c \"from rework.encoder import ENCODER; ENCODER.load()\"   # downloads the model once, 293 MB; not part of the seconds in cost.json",
     "python run.py --data <folder of companies> --out <folder>   # any new folder of companies, full arm; add --arm off for the off arm",
     "python run.py --data <kit>/round-2/data/dev --out /tmp/dev && cd <kit>/round-2 && python -m ctr2.score --set data/dev --subs /tmp/dev   # the practice companies with your scorer: 87.12",
     "bash make_submission.sh <kit>/round-2/data/open_round submission   # every folder of the submission except untrained/",

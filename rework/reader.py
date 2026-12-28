@@ -4,6 +4,8 @@ import math
 import re
 from collections import Counter, defaultdict
 
+import numpy as np
+
 from .encoder import Choices
 from .link import Groups, align
 
@@ -73,10 +75,8 @@ class Lexicon:
             rows[(x["entity"], x["pid"])].setdefault(x["label"], (*self.names[x["label"]], x["perf"]))
         for (e, p), v in lines.items():
             by[p][e] = v
-        owner = lambda l, r: 3.0 if l[2] == r[2] else 1.0
-        near = lambda l, r: (2.0 if l[2] == r[2] else 1.0) / (1 + abs(l[3] - r[3]))
-        for l, r, w in align([(v, list(rows[k].values()), owner) for k, v in lines.items() if k in rows]) + align(
-            [(v[a], v[b], near) for v in by.values() for a, b in zip(sorted(v), sorted(v)[1:])]
+        for l, r, w in align([(v, list(rows[k].values())) for k, v in lines.items() if k in rows], places=False) + align(
+            [(v[a], v[b]) for v in by.values() for a, b in zip(sorted(v), sorted(v)[1:])], places=True
         ):
             if w > 0.5:
                 A.add(l[0], r[0], w)
@@ -132,31 +132,25 @@ class Lexicon:
                     }
                 )
         joins = {j for j, c in mid.items() if c >= 0.02 * N}
-        S, pa, po = {}, Counter(), Counter()
-        for n in names:
-            S[n] = [(a, o, math.prod((seen[r] or mid[r]) / N for r in rest)) for a, o, rest in self.splits(n, joins)]
-            t = sum(x[2] for x in S[n])
-            for a, o, q in S[n]:
-                pa[a] += q / t
-                po[o] += q / t
-        for a in vocab["act"]:
-            pa[a] += 3
-        for o in vocab["obj"]:
-            po[o] += 3
-        for _ in range(8):
-            na, no = Counter(), Counter()
-            for s in S.values():
-                w = [pa[a] * po[o] * q for a, o, q in s]
-                t = sum(w)
-                for (a, o, _), x in zip(s, w):
-                    na[a] += x / t
-                    no[o] += x / t
-            for a in vocab["act"]:
-                na[a] += 3
-            for o in vocab["obj"]:
-                no[o] += 3
-            pa, po = na, no
-        return {n: max(s, key=lambda x: (pa[x[0]] * po[x[1]] * x[2], x))[:2] for n, s in S.items()}
+        S = [
+            (n, a, o, math.prod((seen[r] or mid[r]) / N for r in rest))
+            for n in names
+            for a, o, rest in self.splits(n, joins)
+        ]
+        if not S:
+            return {}
+        code = lambda words: np.unique(words, return_inverse=True)
+        (_, name), (acts, act), (objs, obj) = (code([s[k] for s in S]) for k in range(3))
+        q = np.array([s[3] for s in S])
+        known_act, known_obj = 3.0 * np.isin(acts, list(vocab["act"])), 3.0 * np.isin(objs, list(vocab["obj"]))
+        w = q
+        for _ in range(9):
+            x = w / np.bincount(name, w)[name]
+            w = (np.bincount(act, x) + known_act)[act] * (np.bincount(obj, x) + known_obj)[obj] * q
+        best = {}
+        for (n, a, o, p), x in zip(S, w.tolist()):
+            best[n] = max(best.get(n, (-1.0,)), (x, a, o, p))
+        return {n: b[1:3] for n, b in best.items()}
 
     def learn(self, co, name):
         """What each action and object means for the contract, from training or, for a new word, from this company's approved contracts."""
@@ -224,6 +218,8 @@ class Reader:
         self.fam = {w: f for f, w in model["vocab"]["fam_word"].items()}
         self.famrx = re.compile("|".join(sorted(self.fam, key=len, reverse=True)))
         self.dn = {d["name"]: d["id"] for d in co.c["depts"]}
+        self.depts = [(re.compile(rf"\b{re.escape(d)}\b"), d) for d in sorted(self.dn, key=len, reverse=True)]
+        self.masked = {}
         seen = defaultdict(set)
         for n in co.notes:  # a sentence that names nothing and turns up in several kinds of note is small talk
             for s in self.sentences(n["text"]):
@@ -239,6 +235,12 @@ class Reader:
         return " ".join(keep) or t
 
     def mask(self, text):
+        """The sentence with every name in it swapped for the kind of thing it names."""
+        if text not in self.masked:
+            self.masked[text] = self.hide(text)
+        return self.masked[text]
+
+    def hide(self, text):
         c = self.co
         t = c.rx["proc"].sub("<proc>", text)
         t = c.rx["person"].sub("<person>", t)
@@ -247,8 +249,8 @@ class Reader:
         t = CITE.sub("<cite>", t)
         t = re.sub(r"\bRQ\d+\b", "<rq>", t)
         t = re.sub(r"\bE\d+\b", "<ent>", t)
-        for d in sorted(self.dn, key=len, reverse=True):
-            t = re.sub(rf"\b{re.escape(d)}\b", "<dept>", t)
+        for rx, _ in self.depts:
+            t = rx.sub("<dept>", t)
         low = t.lower()
         m = [(x.start(), x.end()) for x in self.lex.orx.finditer(low)]
         if m:
@@ -293,7 +295,6 @@ class Reader:
         bare = c.rx["proc"].sub(" ", t)
         no_role = c.rx["role"].sub(" ", bare)
         no_ids = re.sub(r"\b(?:RQ|E|S|RL)\d+\b|\d+\.\d+", " ", bare)
-        longest_first = sorted(self.dn, key=len, reverse=True)
         return {
             "text": t,
             "bare": bare,
@@ -303,7 +304,7 @@ class Reader:
             "entities": re.findall(r"\bE\d+\b", t),
             "requests": re.findall(r"\bRQ\d+\b", t),
             "numbers": [int(v) for v in re.findall(r"\d+", no_ids)],
-            "dept": next((self.dn[d] for d in longest_first if re.search(rf"\b{re.escape(d)}\b", no_role)), None),
+            "dept": next((self.dn[d] for rx, d in self.depts if rx.search(no_role)), None),
             "family": next((self.fam[v] for v in self.famrx.findall(bare.lower())), None),
         }
 

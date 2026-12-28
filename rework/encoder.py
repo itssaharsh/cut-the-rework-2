@@ -2,9 +2,11 @@
 
 import math
 import time
+import warnings
 
 NAME = "cross-encoder/nli-deberta-v3-xsmall"  # Apache-2.0, 71 million parameters
 REVISION = "a150876415327c80daeff35ca6f68f5ed8cf5c24"
+NO, YES = 0, 1  # contradiction and entailment, the first two of the model's three outputs
 # For each open reading: the statements put to the model, and the answer each one speaks for. The wording was chosen on the training companies (choose_statements.py).
 ASK = {
     "rule": [
@@ -71,41 +73,50 @@ class Encoder:
     """Loaded once; remembers every sentence it has read."""
 
     def __init__(self):
-        self.net, self.seen, self.tokens, self.seconds = None, {}, 0, 0.0
+        self.net, self.missing, self.seen, self.tokens, self.seconds = None, None, {}, 0, 0.0
 
     def load(self):
-        import torch
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        """The publisher's own ONNX file of the model. Always on the processor: starting a graphics card takes longer than all the reading."""
+        from huggingface_hub import hf_hub_download
+        from onnxruntime import InferenceSession
+        from tokenizers import Tokenizer
 
-        self.torch, self.device = torch, "cuda" if torch.cuda.is_available() else "cpu"
-        self.words = AutoTokenizer.from_pretrained(NAME, revision=REVISION)
-        self.net = AutoModelForSequenceClassification.from_pretrained(NAME, revision=REVISION).eval().to(self.device)
-        label = {v.lower(): k for k, v in self.net.config.id2label.items()}
-        self.yes, self.no = label["entailment"], label["contradiction"]
+        words = Tokenizer.from_file(hf_hub_download(NAME, "tokenizer.json", revision=REVISION))
+        words.enable_padding()
+        words.enable_truncation(512)
+        self.net = InferenceSession(
+            hf_hub_download(NAME, "onnx/model.onnx", revision=REVISION), providers=["CPUExecutionProvider"]
+        )
+        self.words = words
 
     def read(self, task, masked):
         """Score every sentence not read before, in one batch."""
         new = sorted({t for t in masked if (task, t) not in self.seen}, key=len)
         if not new:
             return
-        gap = self.score([(plain(t), statement) for t in new for statement, _ in ASK[task]])
         n = len(ASK[task])
+        if self.net is None and self.missing is None:
+            try:
+                self.load()
+            except Exception as e:  # the run goes on: every answer is then equally likely, and past approvals decide
+                self.missing = e
+                warnings.warn(f"THE MODEL COULD NOT BE LOADED, so this run goes on without it: {e!r}", stacklevel=2)
+        if self.missing:
+            gap = [0.0] * n * len(new)
+        else:
+            gap = self.score([(plain(t), statement) for t in new for statement, _ in ASK[task]])
         for i, t in enumerate(new):
             self.seen[(task, t)] = gap[i * n : (i + 1) * n]
 
     def score(self, pairs):
         """How far each text supports the statement next to it: above zero for yes, below for no."""
-        if self.net is None:
-            self.load()
         begun = time.time()
-        batch = self.words(
-            [a for a, _ in pairs], [b for _, b in pairs], return_tensors="pt", padding=True, truncation=True
-        ).to(self.device)
-        with self.torch.no_grad():
-            out = self.net(**batch).logits
-        self.tokens += int(batch["attention_mask"].sum())
+        batch = self.words.encode_batch(pairs)
+        mask = [x.attention_mask for x in batch]
+        out = self.net.run(None, {"input_ids": [x.ids for x in batch], "attention_mask": mask})[0]
+        self.tokens += sum(map(sum, mask))
         self.seconds += time.time() - begun
-        return ((out[:, self.yes] - out[:, self.no]) / 4).tolist()
+        return ((out[:, YES] - out[:, NO]) / 4).tolist()
 
 
 ENCODER = Encoder()
@@ -123,7 +134,11 @@ class Choices:
             counts[answer] += 1
 
     def __call__(self, task, text):
-        ENCODER.read(task, [text])
-        p = chances(task, ENCODER.seen[(task, text)])
         counts = self.past.get((task, text), {})
+        if (task, text) not in ENCODER.seen:
+            first, second = sorted(counts.values(), reverse=True)[:2] or (0, 0)
+            if first - second >= 3:  # the model's view weighs 3 at most, so it could not change this answer
+                return max(counts, key=counts.get)
+            ENCODER.read(task, [text])
+        p = chances(task, ENCODER.seen[(task, text)])
         return max(zip(ANSWERS[task], p), key=lambda x: 3 * x[1] + counts.get(x[0], 0))[0]

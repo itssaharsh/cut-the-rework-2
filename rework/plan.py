@@ -44,25 +44,25 @@ def can_pilot(P, pid):
 
 def schedule(P, order, cap, most):
     """Start each process in the first month that all limits allow, taking them in this order."""
-    begun, done, waves, gain = {}, {}, {}, 0.0
+    done, waves, gain = {}, {}, 0.0
     for m in range(1, 13):
-        left, regs = cap, 0
+        left, regs, waiting = cap, 0, []
         for p in order:
             x = P[p]
             if (
-                p in begun
-                or m < x["earliest"]
+                m < x["earliest"]
                 or (x["effort"] > left and left < cap)
                 or (x["regulated"] and regs >= most)
-                or any(done.get(d, 99) >= m for d in x["deps"])
+                or (x["deps"] and any(done.get(d, 99) >= m for d in x["deps"]))
             ):
+                waiting.append(p)
                 continue
-            begun[p] = m
             done[p] = m + (x["effort"] > 3)
             left -= min(left, x["effort"])
             regs += x["regulated"]
             waves.setdefault(m, []).append(p)
             gain += x["value"] * (12 - done[p])
+        order = waiting
     return gain, waves, done
 
 
@@ -77,17 +77,20 @@ def plan(P, cap, most, rounds=1500, seed=7):
     rng = random.Random(seed)
     if not order:
         return {}, {}, {}
+    pilots = {p for p in P if can_pilot(P, p)}
 
     def mark(o):
         g, waves, done = schedule(P, o, cap, most)
         first = waves.get(min(waves), []) if waves else []
-        return g + 1e7 * any(can_pilot(P, p) for p in first), waves, done
+        return g + 1e7 * (not pilots.isdisjoint(first)), waves, done
 
     best = mark(order)
     for _ in range(rounds):
         o = order[:]
         p = o.pop(rng.randrange(len(o)))
         o.insert(rng.randrange(len(o) + 1), p)
+        if o == order:
+            continue
         new = mark(o)
         if new[0] >= best[0]:
             order, best = o, new
@@ -100,11 +103,10 @@ def appetite(sponsor):
     return max((r[field] for r in sponsor if r.get("verdict") == "approve" and field in r), default=2)
 
 
-def job7(w, staffing, cap, most):
-    P = inputs(w, staffing)
+def job7(w, P, cap, most):
     _, waves, done = plan(P, cap, most)
     if not waves:
-        return P, {"pilot": None, "waves": {}, "forecast": {"ratio": 0, "rework": 0, "adoption": 1}}
+        return {"pilot": None, "waves": {}, "forecast": {"ratio": 0, "rework": 0, "adoption": 1}}
     first = waves[min(waves)]
     pilot = next((p for p in first if can_pilot(P, p)), first[0])
     live = [p for p in done if done[p] < 12]
@@ -116,4 +118,4 @@ def job7(w, staffing, cap, most):
         "rework": round(C["current_rework_rate"] * (1 - 0.6 * sum(P[p]["volume"] for p in live) / max(1, total)), 4),
         "adoption": 1.0,
     }
-    return P, {"pilot": pilot, "waves": {str(m): v for m, v in waves.items()}, "forecast": fc}
+    return {"pilot": pilot, "waves": {str(m): v for m, v in waves.items()}, "forecast": fc}

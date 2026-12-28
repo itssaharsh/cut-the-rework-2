@@ -4,67 +4,58 @@ A small expectation-maximisation loop: pairs of phrases that keep turning up in 
 import heapq
 from collections import Counter, defaultdict
 
-
-def settle(M):
-    """Each line takes about one partner on the other side: scale columns and rows to one, twice."""
-    for _ in range(2):
-        for j in range(len(M[0])):
-            t = sum(row[j] for row in M) or 1
-            for row in M:
-                row[j] /= t
-        for row in M:
-            t = sum(row) or 1
-            for j in range(len(row)):
-                row[j] /= t
+import numpy as np
 
 
-def align(bags, rounds=7, same=3.0):
-    """bags: [(left, right, bonus)], items are (action, object, ...). Returns [(left item, right item, confidence)] for the matches it ends with."""
-    ca, co, na, no, ma, mo = Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
-    N = 0
-    for L, R, _ in bags:
-        for r in R:
-            N += 1
-            ma[r[0]] += 1
-            mo[r[1]] += 1
-            for l in L:
-                w = 1 / len(L)
-                ca[l[0], r[0]] += w
-                co[l[1], r[1]] += w
-                na[l[0]] += w
-                no[l[1]] += w
+def align(bags, places, rounds=7, same=3.0):
+    """bags: [(left, right)], items are (action, object, owner[, place in the list]). places: the lists run in the same order, so near places count for more.
+    Returns [(left item, right item, confidence)] for the matches it ends with."""
+    bags = [b for b in bags if b[1]]
+    lefts, rights = [l for L, _ in bags for l in L], [r for _, R in bags for r in R]
+    if not lefts:
+        return []
+    # one flat list of cells, bag by bag and row by row: every right item of a bag against every left item
+    row, col, i, j = [], [], 0, 0
+    for L, R in bags:
+        row.append(np.repeat(np.arange(j, j + len(R)), len(L)))
+        col.append(np.tile(np.arange(i, i + len(L)), len(R)))
+        i, j = i + len(L), j + len(R)
+    row, col = np.concatenate(row), np.concatenate(col)
+    owner = np.array([l[2] for l in lefts], object)[col] == np.array([r[2] for r in rights], object)[row]
+    bonus = np.where(owner, 2.0 if places else 3.0, 1.0)
+    if places:
+        bonus /= 1 + np.abs(np.array([l[3] for l in lefts])[col] - np.array([r[3] for r in rights])[row])
+
+    halves = []
+    for h in (0, 1):  # actions, then objects
+        code = {}
+        left = np.array([code.setdefault(l[h], len(code)) for l in lefts])
+        right = np.array([code.setdefault(r[h], len(code)) for r in rights])
+        n = len(code)
+        pairs, cell = np.unique(left[col] * n + right[row], return_inverse=True)
+        a, b = pairs // n, pairs % n
+        halves.append((left[col], cell, a, same * (a == b) + 0.02, np.bincount(right, minlength=n)[b], n))
+
+    def share(cells, size, M):
+        """Scale so that the cells of one line add up to one."""
+        t = np.bincount(cells, M, size)
+        t[t == 0] = 1
+        return M / t[cells]
+
+    x = 1 / np.bincount(row)[row]
+    for _ in range(rounds):
+        M = bonus
+        for left, cell, a, start, often, n in halves:
+            together, alone = np.bincount(cell, x), np.bincount(left, x, n)
+            M = M * ((together + start) / (alone[a] * often / len(rights) + 0.3))[cell]
+        for _ in range(2):  # each line takes about one partner on the other side
+            M = share(row, len(rights), share(col, len(lefts), M))
+        x = np.where(M > 0.02, M, 0)
     best = []
-    for k in range(rounds):
-        xa, xo, ya, yo = Counter(), Counter(), Counter(), Counter()
-        best = []
-        memo_a, memo_o = {}, {}
-
-        def ra(a, b):
-            if (a, b) not in memo_a:
-                memo_a[a, b] = (ca[a, b] + same * (a == b) + 0.02) / (na[a] * ma[b] / N + 0.3)
-            return memo_a[a, b]
-
-        def ro(a, b):
-            if (a, b) not in memo_o:
-                memo_o[a, b] = (co[a, b] + same * (a == b) + 0.02) / (no[a] * mo[b] / N + 0.3)
-            return memo_o[a, b]
-
-        for L, R, bonus in bags:
-            if not L or not R:
-                continue
-            M = [[ra(l[0], r[0]) * ro(l[1], r[1]) * bonus(l, r) for l in L] for r in R]
-            settle(M)
-            for r, row in zip(R, M):
-                for l, w in zip(L, row):
-                    if w > 0.02:
-                        xa[l[0], r[0]] += w
-                        xo[l[1], r[1]] += w
-                        ya[l[0]] += w
-                        yo[l[1]] += w
-                if k == rounds - 1:
-                    j = max(range(len(L)), key=row.__getitem__)
-                    best.append((L[j], r, row[j]))
-        ca, co, na, no = xa, xo, ya, yo
+    for s, e in zip(*(np.searchsorted(row, np.arange(len(rights)), side) for side in ("left", "right"))):
+        if e > s:
+            k = s + int(M[s:e].argmax())
+            best.append((lefts[col[k]], rights[row[k]], float(M[k])))
     return best
 
 
