@@ -12,6 +12,7 @@ class Step:
         self.logs = []
         self.stuck = self.complaint = 0
         self.control = self.reserved = False
+        self.proven = False  # a past approval, not only the model, says that this step is reserved to a person
         self.exception = set()
         self.instr = Counter()
         self.habit = set()
@@ -60,7 +61,9 @@ class Evidence:
             elif f["kind"] == "policy":
                 self.policy[(f["dept"], f["family"])] = f["role"]
             elif (f["pid"], f["step"]) in self.steps:
-                setattr(self.steps[(f["pid"], f["step"])], f["kind"], True)
+                s = self.steps[(f["pid"], f["step"])]
+                setattr(s, f["kind"], True)
+                s.proven |= f["kind"] == "reserved" and ("rule", self.rd.mask(r["text"])) in self.rd.ask.past
         for n, f in self.facts:
             s = self.steps.get((f["pid"], f["step"]))
             if not s:
@@ -100,12 +103,18 @@ class Evidence:
             )
             if y:
                 T["instruction"].append((rd.mask(r["instruction"]), y))
-        for r in co.rules:
-            if r["source"] == "regulation":
-                f = rd.facts(r)
-                s = at.get((f["pid"], f["step"]))
-                if s:
-                    T["rule"].append((rd.mask(r["text"]), "reserved" if j3[s]["mode"] == "humanize" else "control"))
+        rules = [(r, rd.facts(r)) for r in co.rules if r["source"] == "regulation"]
+        sentences = Counter((f["pid"], f["step"]) for _, f in rules)
+        for r, f in rules:
+            s = at.get((f["pid"], f["step"]))
+            if not s:
+                continue
+            b = j4.get(s) or {}
+            money = "amount_over_limit" in b.get("triggers", []) and b.get("limit", 0) > 0
+            if j3[s]["mode"] != "humanize":
+                T["rule"].append((rd.mask(r["text"]), "control"))
+            elif sentences[(f["pid"], f["step"])] == 1 and not money:  # else a person may be kept for another reason
+                T["rule"].append((rd.mask(r["text"]), "reserved"))
         for k, v in T.items():
             rd.ask.learn(k, v)
 

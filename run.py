@@ -33,6 +33,8 @@ def solve(path, out, model, arm="full", curve=None):
     P = plan.inputs(w, teams)
     roadmap = plan.job7(w, P, co.c["capacity_per_month"], most) if 7 in co.jobs else None
     write_jobs(co, ev, w, live, kept, slots, teams, roadmap, out)
+    asks = [{"job": j, "key": s.src[0]} for j, s in w.questions(live.values()) if j in co.jobs]
+    wr(f"{out}/questions.jsonl", asks)
 
     drafts = judge.verdicts(w, st, P, most)  # before the months change the model
     base = {

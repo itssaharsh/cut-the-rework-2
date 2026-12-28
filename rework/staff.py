@@ -36,8 +36,8 @@ class People:
         elif k == "waiver":
             self.waive |= {(p, f["rid"]) for p in who}
 
-    def gate(self, p, q):
-        """The first gate this person fails, or None."""
+    def gate(self, p, q, review=False):
+        """The first gate this person fails, or None. A reviewer is held to the recorded hours only, a third of them."""
         f = q["family"]
         sk = p["skills"].get(f)
         end = (q["start"] or DAY0) + dt.timedelta(weeks=q["weeks"])
@@ -48,7 +48,7 @@ class People:
             return "evidence"
         if q["evidence"] == "certified" and (p["id"], q["rid"]) not in self.waive and (c is None or c < end):
             return "cert"
-        if p["free_hours"] < q["hours"]:
+        if p["free_hours"] < q["hours"] * (0.3 if review else 1):
             return "availability"
         if p["clearance"] < q["clearance_min"]:
             return "clearance"
@@ -56,17 +56,17 @@ class People:
             return "site"
         if p["id"] in self.gone and self.gone[p["id"]] <= (end - DAY0).days / 30.4 + 1:
             return "leaving"
-        if self.true.get(p["id"], p["free_hours"]) < q["hours"]:
+        if not review and self.true.get(p["id"], p["free_hours"]) < q["hours"]:
             return "capacity_truth"
         if f in self.no[p["id"]]:
             return "hard_no"
         return None
 
-    def able(self, q, above=0):
-        """Everybody who passes every gate, with a skill level that is higher than asked by this much."""
-        f, least, pool = q["family"], q["level"] + above, set(q["pool"])
+    def able(self, q, review=False):
+        """Everybody who passes every gate; a reviewer needs a higher level than the work asks for."""
+        f, least, pool = q["family"], q["level"] + review, set(q["pool"])
         skilled = [p for p in self.co.people.values() if p["dept"] in pool and f in p["skills"]]
-        return [p for p in skilled if p["skills"][f]["level"] >= least and self.gate(p, q) is None]
+        return [p for p in skilled if p["skills"][f]["level"] >= least and self.gate(p, q, review) is None]
 
     def fill(self, q, chance):
         """The answer most likely to be approved, given how likely each kind of approver is."""
@@ -115,17 +115,16 @@ class People:
         }
 
     def reviewer(self, q, kind, team):
-        """A reviewer needs a higher level that someone has seen, no lower grade and a third of the hours."""
-        light = {**q, "hours": 0.3 * q["hours"]}
+        """A reviewer needs a higher level that someone has seen, and no lower grade than the team."""
         grade = max([p["grade"] for p in team] or [0])
         fits = [
             p
-            for p in self.able(light, above=1)
+            for p in self.able(q, review=True)
             if p["grade"] >= grade and p["skills"][q["family"]]["evidence"] != "self" and p not in team
         ]
         spare = lambda p: self.weights[kind][4] * min(1, self.true.get(p["id"], p["free_hours"]) / q["hours"])
         return (
-            max(fits, key=lambda p: self.base(p, q, kind) + self.blend(p, team, kind) + spare(p))["id"]
+            max(fits, key=lambda p: (self.base(p, q, kind) + self.blend(p, team, kind) + spare(p), p["id"]))["id"]
             if fits
             else None
         )
@@ -185,7 +184,7 @@ class People:
             + 15 * min(1, p["years_in_dept"].get(q["dept"], 0) / 5)
             + 10 * p["track_record"]
             + 20 * min(1, hours / q["hours"] / 1.5)
-            + w[0] * (0.35, 0.7, 1)[EV[sk["evidence"]]] * sk["level"] / 5
+            + w[0] * (0.3, 0.7, 1)[EV[sk["evidence"]]] * sk["level"] / 5
             + w[1] * fit
             + w[2] * (1 if goal == f else 0.5 if goal == q["preferred_skill"] else 0)
         )

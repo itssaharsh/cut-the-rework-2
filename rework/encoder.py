@@ -123,7 +123,7 @@ ENCODER = Encoder()
 
 
 class Choices:
-    """Answers the four open readings for one company: the model's view, moved by how this company's approver treated the same sentence before."""
+    """Answers the four open readings for one company: as this company's approver treated the same sentence before, or else as the model reads it."""
 
     def __init__(self):
         self.past = {}
@@ -137,8 +137,8 @@ class Choices:
         counts = self.past.get((task, text), {})
         if (task, text) not in ENCODER.seen:
             first, second = sorted(counts.values(), reverse=True)[:2] or (0, 0)
-            if first - second >= 3:  # the model's view weighs 3 at most, so it could not change this answer
+            if first > second:  # the model's view weighs less than one approval, so it could not change this answer
                 return max(counts, key=counts.get)
             ENCODER.read(task, [text])
         p = chances(task, ENCODER.seen[(task, text)])
-        return max(zip(ANSWERS[task], p), key=lambda x: 3 * x[1] + counts.get(x[0], 0))[0]
+        return max(zip(ANSWERS[task], p), key=lambda x: x[1] + counts.get(x[0], 0))[0]

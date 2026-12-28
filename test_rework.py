@@ -12,7 +12,9 @@ import tempfile
 import warnings
 
 import run
-from rework.company import pdate
+from rework.company import Company, pdate, rd
+from rework.evidence import Evidence
+from rework.staff import People
 
 
 def files(folder):
@@ -31,6 +33,16 @@ def check_dates():
         assert pdate(None, "people.jsonl") is None and not said
         assert pdate("next spring", "people.jsonl") is None
         assert "people.jsonl" in str(said[0].message) and "next spring" in str(said[0].message)
+
+
+def check_teams(folder, model):
+    """Told the kind of approver, the staffing code chooses every approved team and reviewer of the company."""
+    people = People(Evidence(Company(folder), model))
+    kind = rd(f"{folder}/truth/prefs.json")["staffing"]
+    for rid, want in rd(f"{folder}/truth/job6.json")["rows"].items():
+        q = people.co.requests[rid]
+        got = people.pick(q, kind[q["dept"]])
+        assert (got["performers"], got["reviewer"]) == (sorted(want["performers"]), want["reviewer"]), (folder, rid)
 
 
 def renumber(src, dst, seed):
@@ -79,6 +91,7 @@ if __name__ == "__main__":
     companies = [f"{a.kit}/data/{s}/{c}" for s in ("train", "dev") for c in sorted(os.listdir(f"{a.kit}/data/{s}"))]
     different = []
     for source in companies:
+        check_teams(source, model)
         for arm in ("full", "off"):
             with tempfile.TemporaryDirectory() as tmp:
                 run.solve(source, f"{tmp}/a", model, arm)
@@ -90,4 +103,5 @@ if __name__ == "__main__":
                     moved = [name for name in want.keys() | got.keys() if want.get(name) != got.get(name)]
                     different += [(source[-3:], arm, seed, name) for name in moved]
     assert not different, different
+    print(f"{len(companies)} companies: every team as approved once the kind of approver is known")
     print(f"{len(companies)} companies, {a.seeds} shuffles each: same answers whatever the process numbers and the order of the log columns are")

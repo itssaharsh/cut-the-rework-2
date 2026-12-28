@@ -1,6 +1,7 @@
 """Jobs 2 to 5. One shared decision procedure; each company's unwritten preferences are learned from its own approved work."""
 
 import math
+import statistics
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -42,12 +43,17 @@ class Work:
         largest = [self.describe(s, by_src) for s in steps]
         for s, back, amend in zip(steps, rates(largest, "back"), rates(largest, "amend")):
             s.err, s.amend = back, amend
+        self.usual_error = statistics.median([s.err for s in steps if s.logs] or [0.15])
+        self.long_wait = 24  # hours
         known = [s for s in ev.steps.values() if s.level]
         average = lambda values: sum(values) / max(1, len(known))
         volume, minutes = average([s.level for s in known]), average([s.mins for s in known])
         for s in ev.steps.values():  # a step without any log gets the company's average volume and time
             s.volume, s.mins = s.level or volume, s.mins or minutes
-        for s in sorted(ev.steps.values(), key=lambda s: s.order):
+        last = defaultdict(float)
+        for s in steps:
+            last[s.pid] = max(last[s.pid], s.order or 0)
+        for s in sorted(steps, key=lambda s: last[s.pid] - 1e-6 if s.order is None else s.order):  # a step nobody wrote down comes just before the last written one
             s.repeat = s.family == "verification" and bool(seen[(s.pid, s.obj)])
             if s.family == "verification":
                 seen[(s.pid, s.obj)].append(s)
@@ -108,7 +114,7 @@ class Work:
         own = Counter(r["owner"] for r in rows)
         s.owner = min(own, key=lambda o: (-own[o], o))
         s.dept = co.roles[s.owner]["dept"]
-        s.variants = len(own)
+        s.differ = len(rows) - own[s.owner]  # entities where somebody else does it
         s.sysid = Counter(r["system"] for r in rows).most_common(1)[0][0]
         appr = Counter(x["appr"] for x in s.logs if x["appr"])
         s.approver = appr.most_common(1)[0][0] if appr else None
@@ -125,7 +131,7 @@ class Work:
         s.level = min(LEVELS, key=lambda l: abs(math.log(max(v, 1) / l))) if v else None
         s.reading = s.instr.most_common(1)[0][0] if s.instr else "note"
         o = [by_src[x]["order"] for x in s.src if x in by_src]
-        s.order = sum(o) / len(o) if o else 999
+        s.order = sum(o) / len(o) if o else None
         s.secure = co.depts[s.dept]["secure"]
         s.miss = max(0, self.E - len({by_src[x]["entity"] for x in s.src if x in by_src})) if o else 0
         return list(top.values())
@@ -160,7 +166,7 @@ class Work:
                 ("missing_evidence", guarded),
                 ("clearance_required", s.secure),
                 ("sensitive_case", s.sensitive),
-                ("deadline_risk", s.wait >= 24 or (P["deadline"] and (s.level or 0) >= 800)),
+                ("deadline_risk", s.wait >= self.long_wait or (P["deadline"] and (s.level or 0) >= 800)),
             )
             if on
         ]
@@ -178,7 +184,7 @@ class Work:
             "triggers": sorted(t),
             "limit": self.ev.sla.get(s.obj, 24) if s.approver else 0,
             "skill": s.family,
-            "level": min(5, 2 + (guarded if s.err is None else s.err > 0.15) + (s.reading == "judge") + s.reserved),
+            "level": min(5, 2 + (guarded if s.err is None else s.err > self.usual_error) + (s.reading == "judge") + s.reserved),
             "evidence": "certified"
             if guarded or (s.reading == "judge" and P["evidence_strict"])
             else "observed"
@@ -266,18 +272,38 @@ class Work:
                     self.support[f] = best - min(got.values())
                     if got[P[f]] < best:
                         P[f] = max(got, key=got.get)
+            self.check_limits(D, P)
         self.P = P
         return P
+
+    def check_limits(self, D, P):
+        """Two limits every company sets for itself, settled by its approved contracts. More errors than usual ask for one level more:
+        the median can be a point off, and only steps with many runs count, because their rate is exact. And a long wait is a deadline risk."""
+        rows = [(self.step_of[k], b) for k, b in D[4].items() if k in self.step_of and self.step_of[k].logs]
+        exact = [(s, b["level"]) for s, b in rows if "level" in b and s.level >= 300]
+        waits = [(s, "deadline_risk" in b["triggers"]) for s, b in rows if "triggers" in b]
+        mine = lambda s: self.contract(s, P, "augment")
+
+        def settle(limit, options, right):
+            count = []
+            for x in options:
+                setattr(self, limit, x)
+                count.append(right())
+            setattr(self, limit, options[count.index(max(count))])
+
+        around = [round(self.usual_error + x, 2) for x in (0, -0.01, 0.01)]
+        settle("usual_error", around, lambda: sum(mine(s)["level"] == level for s, level in exact))
+        settle("long_wait", (24, 48, 12), lambda: sum(("deadline_risk" in mine(s)["triggers"]) == t for s, t in waits))
 
     # Job 2
     def rank_parts(self, s):
         W = [0, 1, 4, 12, 30, 60]
         return [
             LEVELS.index(s.level) / 4 if s.level else 0.45,
-            (s.err if s.err is not None else 0.15) / 0.3,
+            ((s.err if s.err is not None else 0.15) - 0.01) / 0.29,
             min(3, [0, 1, 2, 2, 3][min(4, s.complaint)]) / 3,
             float(s.rekey),
-            (s.miss + s.variants - 1) / self.most,
+            (s.miss + s.differ) / self.most,
             W.index(min(W, key=lambda q: abs(q - s.wait))) / 5,
             (s.amend if s.amend is not None else 0.2) / 0.4,
             min(3, s.stuck) / 3,
@@ -287,7 +313,7 @@ class Work:
         """The weight profile of each department, and the most variation any step has, that best reproduce last year's approved scores.
         A department without any approved score gets the average of the known profiles."""
         co, profiles = self.co, list(self.m["sponsor"].values())
-        seen = max((s.miss + s.variants - 1 for s in self.ev.steps.values()), default=1) or 1
+        seen = max((s.miss + s.differ for s in self.ev.steps.values()), default=1) or 1
         past = {r["src"]: r["score"] for r in co.approved[2]}
         known = defaultdict(list)
         for s in self.ev.steps.values():
@@ -332,6 +358,17 @@ class Work:
             self.j4[k] = c
             if d["mode"] != "humanize":
                 self.j5[k] = self.slot(s, self.P, c)
+
+    def questions(self, live):
+        """What to ask the approver: [(job, step)]. An asked row costs half its points, so only two things are worth it.
+        Job 3: steps kept or dropped by a preference that no approval has shown. Job 5: which agent takes a step that only
+        the model's reading of a rule keeps for a person; if the reading is right there is no such row and the question is free."""
+        other = lambda f: next((v for v, _ in self.m["prior"][f] if v != self.P[f]), self.P[f])
+        unknown = [{**self.P, f: other(f)} for f in FLAGS if not self.support.get(f)]
+        keep = lambda s, P: self.decide(s, P)["keep"]
+        doubt = [s for s in live if any(keep(s, P) != keep(s, self.P) for P in unknown)]
+        alone = [s for s in live if s.reserved and not s.proven and self.j3[s.key]["mode"] == "humanize"]
+        return [(3, s) for s in doubt] + [(5, s) for s in alone]
 
     def automatable(self):
         """The share of each process's time that software can do alone."""

@@ -27,7 +27,6 @@ def snapshot(w, st):
 class Changes:
     def __init__(self, w, st):
         self.w, self.st, self.co, self.rd = w, st, w.co, w.ev.rd
-        self.moved = {}
 
     def apply(self, e):
         """Update the model with one record. True when the record is of a kind that can change what is correct."""
@@ -64,6 +63,7 @@ class Changes:
         if k == "leaving":
             for p in co.person_of.get(f["person"], []):
                 w.leaving[p] = f["month"]
+                st.gone[p] = 0  # out of every team that is still open, not only of work that runs past that month
             w.head = {d: w.boss(d) for d in co.depts}
         elif k == "clearance":
             for p in co.person_of.get(f["person"], []):
@@ -86,7 +86,7 @@ class Changes:
         return k in ("leaving", "clearance", "reserved", "surge", "approver", "system", "fold", "merger")
 
     def fold(self, old, new):
-        """One role is folded into another: its steps, policies, headships and people move over."""
+        """One role is folded into another: its steps, policies, headships and people move over. The people keep their grade."""
         w, co = self.w, self.co
         moved = lambda role: new if role == old else role
         for s in w.ev.steps.values():
@@ -95,7 +95,7 @@ class Changes:
         w.head = {d: moved(r) for d, r in w.head.items()}
         for i, p in co.people.items():
             if p["role"] == old:
-                co.people[i] = {**p, "role": new, "grade": co.roles[new]["grade"]}
+                co.people[i] = {**p, "role": new}
 
 
 def new_row(job, before, now, handed_in):
@@ -111,16 +111,20 @@ def run(w, st, base):
     """Month by month: {month: {job: {key: row}}}, the stop calls, and which records are of a kind that matters. Without base only the last is worked out."""
     ch = Changes(w, st)
     before = snapshot(w, st) if base else None
+    held = {k: {r["agent"]} for k, r in before["5"].items()} if base else {}  # every agent a step has had so far
     state = copy.deepcopy(base)
     out, stops, matter = {}, {}, {}
     for m in range(1, 7):
+        failing = {key for key, ok in w.trust.items() if not ok}
         for i, e in enumerate(w.co.events.get(m, []), 1):
             matter[f"m{m}#{i}"] = ch.apply(e)
         if not base:
             continue
         now = snapshot(w, st)
         up = out[m] = {j: {} for j in "3456"}
-        stops[m] = []
+        lost = {key for key, ok in w.trust.items() if not ok} - failing
+        steps = [(w.ev.steps[k], agents) for k, agents in held.items()]
+        stops[m] = [(s.key, w.head[s.dept]) for s, agents in steps if any((a, s.family) in lost for a in agents)]
         for j in "3456":
             for k in {**before[j], **now[j]}:
                 a, b = before[j].get(k), now[j].get(k)
@@ -129,13 +133,7 @@ def run(w, st, base):
                 row = new_row(j, a, b, state[j].get(k))
                 if row is not None:
                     up[j][k] = state[j][k] = row
-                if (
-                    j == "5"
-                    and a
-                    and not w.trust.get((a["agent"], w.ev.steps[k].family), True)
-                    and (k, a["agent"]) not in ch.moved
-                ):
-                    ch.moved[(k, a["agent"])] = m
-                    stops[m].append((k, now["4"].get(k, before["4"][k])["escalation"]))
+        for k, r in now["5"].items():
+            held.setdefault(k, set()).add(r["agent"])
         before = now
     return out, stops, matter

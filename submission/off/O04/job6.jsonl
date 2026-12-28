@@ -27,4 +27,4 @@
 {"rid": "RQ41", "performers": ["P0476"], "reviewer": null, "escalate": false, "upskill": [{"person": "P0476", "skill": "verification", "weeks": 4}], "consult": false}
 {"rid": "RQ42", "performers": [], "reviewer": null, "escalate": true, "upskill": [], "consult": false}
 {"rid": "RQ43", "performers": ["P0119"], "reviewer": "P0704", "escalate": false, "upskill": [{"person": "P0119", "skill": "verification", "weeks": 8}], "consult": false}
-{"rid": "RQ44", "performers": ["P0100"], "reviewer": "P0256", "escalate": false, "upskill": [], "consult": false}
+{"rid": "RQ44", "performers": ["P0256"], "reviewer": "P0470", "escalate": false, "upskill": [{"person": "P0256", "skill": "exception_handling", "weeks": 4}], "consult": false}
